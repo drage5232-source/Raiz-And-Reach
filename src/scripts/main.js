@@ -83,22 +83,21 @@
   if (!('IntersectionObserver' in window) || reduce) {
     revealEls.forEach((el) => el.classList.add('is-in'));
     statEls.forEach(runStat);
-    return;
+  } else {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add('is-in');
+          if (e.target.hasAttribute('data-stat')) runStat(e.target);
+          io.unobserve(e.target);
+        });
+      },
+      { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
+    );
+    revealEls.forEach((el) => io.observe(el));
+    statEls.forEach((el) => { if (!el.hasAttribute('data-reveal')) io.observe(el); });
   }
-
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        e.target.classList.add('is-in');
-        if (e.target.hasAttribute('data-stat')) runStat(e.target);
-        io.unobserve(e.target);
-      });
-    },
-    { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
-  );
-  revealEls.forEach((el) => io.observe(el));
-  statEls.forEach((el) => { if (!el.hasAttribute('data-reveal')) io.observe(el); });
 
   // Contact form: sent to /api/contact, which passes it to the n8n workflow that emails it. If that
   // can't be done, the visitor's email app opens with the message written out instead.

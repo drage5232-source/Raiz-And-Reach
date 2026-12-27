@@ -28,6 +28,30 @@
       "es": ""
     }
   },
+  "order": [
+    "hero",
+    "s-ngphhw27",
+    "questions"
+  ],
+  "sections": {
+    "s-ngphhw27": {
+      "type": "text",
+      "options": {
+        "background": "cream",
+        "align": "center",
+        "eyebrow": true,
+        "button": false
+      },
+      "hidden": true
+    }
+  },
+  "lists": {
+    "s-ngphhw27.paragraphs": [
+      {
+        "id": "x-874622sv"
+      }
+    ]
+  },
   "text": {
     "hero.eyebrow": {
       "en": "FAQ",
@@ -104,8 +128,32 @@
     "faq7.answer": {
       "en": "While we love supporting hardworking business owners right here in the Fox Valley and broader Wisconsin market, we work with clients virtually across the country. The only service restricted by location is our **Partner Tier**, which requires us to be on-site for monthly content shoots.",
       "es": "Aunque nos encanta apoyar a los dueños de negocios que trabajan duro aquí en Fox Valley y en todo Wisconsin, trabajamos con clientes de forma virtual en todo el país. El único servicio limitado por ubicación es nuestro **nivel Partner**, que requiere que estemos presentes en persona para las sesiones mensuales de contenido."
+    },
+    "s-ngphhw27.eyebrow": {
+      "en": "Small label",
+      "es": "Etiqueta corta"
+    },
+    "s-ngphhw27.title": {
+      "en": "Publish test",
+      "es": "Tu título"
+    },
+    "s-ngphhw27.title_accent": {
+      "en": "",
+      "es": ""
+    },
+    "x-874622sv": {
+      "en": "Write your text here.",
+      "es": "Escribe tu texto aquí."
     }
   },
   "images": {},
-  "buttons": {}
+  "buttons": {
+    "s-ngphhw27.button": {
+      "text": {
+        "en": "Get Started",
+        "es": "Comenzar"
+      },
+      "link": "contact"
+    }
+  }
 }

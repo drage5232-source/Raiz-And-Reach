@@ -18,6 +18,21 @@ const SOCIAL: { key: keyof SiteSettings["social"]; label: string; hint: string }
 ];
 const LANGS: Lang[] = ["en", "es"];
 
+type Changes = Partial<SiteSettings>;
+/** What was changed when the panel closed without saving: it's there again the next time it opens. */
+let kept: Changes | null = null;
+/** Settings with changes (from diff) on top. */
+const withChanges = (settings: SiteSettings, changes: Changes): SiteSettings =>
+  Object.fromEntries(Object.entries(clone(settings)).map(([key, now]) => {
+    const change = clone((changes as Record<string, unknown>)[key]);
+    if (change === undefined) return [key, now];
+    return [key, change && typeof change === "object" && !Array.isArray(change) ? { ...(now as object), ...change } : change];
+  })) as unknown as SiteSettings;
+let unsaved = () => false;
+/** Whether there are changes to the business settings that aren't saved. */
+export const businessUnsaved = () => Boolean(kept) || unsaved();
+export const forgetBusiness = () => { kept = null; unsaved = () => false; };
+
 /** The settings the page shows now. */
 let shown: SiteSettings | null = null;
 /** The same for a part of the page that was just drawn (an added contact form). */
@@ -73,25 +88,42 @@ function diff(saved: SiteSettings, current: SiteSettings): Partial<SiteSettings>
 export async function openBusiness(ed: Editor) {
   const body = h("div", { class: "rr-business" }, h("p", { class: "rr-field__hint" }, "Loading…"));
   const shell = panel("Business settings", [body], () => {
-    // Closing without saving: put the page's preview back to the saved values.
-    if (state) previewSettings(state.saved);
+    if (!state) return;
+    // Closed by something else (✕, adding a card, another panel): nothing typed gets lost.
+    if (unsaved()) {
+      kept = mine = diff(state.saved, state.current);
+      if (!saving) toast("Your changes to the business settings aren't saved yet. Open Business to go on with them.", "info", 8000);
+    }
+    unsaved = () => false;
+    // Put the page's preview back to the saved values.
+    previewSettings(state.saved);
   });
   let state: { saved: SiteSettings; current: SiteSettings } | null = null;
+  let saving = false;
+  /** What this panel left behind when it closed. */
+  let mine: Changes | null = null;
   try {
     const res = await api.settings();
-    state = { saved: res.settings, current: clone(res.settings) };
+    state = { saved: res.settings, current: withChanges(res.settings, kept ?? {}) };
+    kept = null;
   } catch (err) {
     body.replaceChildren(h("p", { class: "rr-field__hint" }, "The business settings couldn't be loaded."));
     return ed.handleError(err);
   }
-  if (!shell.isConnected) return;
+  if (!shell.isConnected) {
+    // Closed while it was loading.
+    const changes = diff(state.saved, state.current);
+    if (Object.keys(changes).length) kept = changes;
+    return;
+  }
   const st = state;
   const s = st.current;
 
   const saveBtn = h("button", { class: "rr-btn rr-btn--primary", type: "button", onclick: () => save() }, "Save draft");
   const dirty = () => Object.keys(diff(st.saved, st.current)).length > 0;
+  unsaved = dirty;
   const changed = () => {
-    saveBtn.disabled = !dirty();
+    saveBtn.disabled = saving || !dirty();
     previewSettings(st.current);
   };
   const text = (label: string, value: string, set: (v: string) => void, hint?: string) =>
@@ -150,21 +182,31 @@ export async function openBusiness(ed: Editor) {
 
   async function save() {
     const patch = diff(st.saved, st.current);
-    if (!Object.keys(patch).length) return;
+    if (saving || !Object.keys(patch).length) return;
+    const sent = clone(st.current);
+    saving = true;
     saveBtn.disabled = true;
     saveBtn.textContent = "Saving…";
     try {
       const res = await api.saveSettings(patch);
+      // What was typed since the save began isn't in it.
+      const since = diff(sent, st.current);
+      const more = Object.keys(since).length > 0;
       st.saved = clone(res.settings);
-      st.current = clone(res.settings);
+      Object.assign(st.current, withChanges(res.settings, since)); // the fields write in this object
+      if (!shell.isConnected) {
+        if (kept === mine) kept = more ? since : null;
+        previewSettings(st.saved);
+      }
       await ed.refreshStatus();
-      toast("Business settings saved as a draft. Click Publish when you're ready.");
-      closePanel();
+      toast(`Business settings saved as a draft.${more ? " What you typed after that isn't saved yet." : " Click Publish when you're ready."}`);
+      if (!more && shell.isConnected) closePanel();
     } catch (err) {
       ed.handleError(err);
-      saveBtn.disabled = false;
     } finally {
+      saving = false;
       saveBtn.textContent = "Save draft";
+      if (shell.isConnected) changed();
     }
   }
 
@@ -178,6 +220,7 @@ export async function openBusiness(ed: Editor) {
       });
       if (!ok) return;
     }
+    forgetBusiness();
     closePanel();
   }
 

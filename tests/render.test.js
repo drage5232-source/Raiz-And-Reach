@@ -13,7 +13,7 @@ const contact = await import("../src/lib/sections/contact.ts");
 const { readLayout, readPage } = await import("../src/lib/pieces.ts");
 const { buildPageSchema } = await import("../src/lib/schema-core.ts");
 const { findIssues } = await import("../src/editor/issues.ts");
-const { anchorsOf } = await import("../src/lib/links.ts");
+const { anchorsOf, isValidLink, resolveLink } = await import("../src/lib/links.ts");
 const { attrs, escapeHtml } = await import("../src/lib/html.ts");
 const { PAGES: SLUGS } = await import("../src/lib/site.ts");
 
@@ -189,6 +189,14 @@ describe("added sections", () => {
   });
 });
 
+test("every web address the editor accepts can be drawn", () => {
+  for (const link of ["https:/example.com", "https:example.com", "constructor", "http://", "example.com"]) assert.equal(isValidLink(link), false, link);
+  for (const link of ["https://example.com/a?b=c", "HTTP://example.com", "mailto:a@b.co", "tel:+1 920", "services#website"]) {
+    assert.equal(isValidLink(link), true, link);
+    assert.ok(resolveLink(link, "es", "home"));
+  }
+});
+
 describe("structured data follows the lists", () => {
   test("questions and their paragraphs", () => {
     const content = change("faqs", change("faqs", load("faqs"), "faqs", { remove: ["faq1", "faq2"], add: [{ id: xid(1) }], order: [xid(1), "faq3"] }), "faq3.paragraphs", { remove: ["faq3.answer_2"] });
@@ -215,9 +223,11 @@ describe("structured data follows the lists", () => {
   test("plans and Home's cards", () => {
     const plans = change("pricing", load("pricing"), "plans", { remove: ["plan3"], add: [{ id: xid(1) }] });
     plans.text[`${xid(1)}.price`].en = "1,900";
+    plans.text["plan2.price"].en = "from 500-800";
     const offers = schema("pricing", plans).find((n) => n["@id"].endsWith("#webpage")).mainEntity.itemListElement;
     assert.equal(offers.length, 3);
     assert.equal(offers[2].priceSpecification.minPrice, 1900);
+    assert.equal(offers[1].priceSpecification.minPrice, 500);
     const home = change("home", load("home"), "cards", { remove: ["card1", "card6"] });
     const cards = schema("home", home)[0].hasOfferCatalog.itemListElement;
     const c = read("home", home, "en");

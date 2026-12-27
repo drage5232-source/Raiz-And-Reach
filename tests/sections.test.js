@@ -9,13 +9,14 @@ import { FakeGitHub } from "./fake-github.js";
 import { createSession, hashPassword } from "../api/_lib/auth.js";
 import { applyPatch, contentPath, restoreValues, serialize } from "../api/_lib/content.js";
 import { ICON_CHOICES, ITEM_TYPES, PAGE_STRUCTURE, PLACEHOLDER, SECTION_TYPES } from "../api/_lib/sections.js";
-import { applyStructure, diffStructure, duplicateSection, newId, readStructure, unfinished, youtubeId } from "../api/_lib/structure.js";
+import { applyStructure, diffStructure, duplicateSection, newId, readStructure, renumber, unfinished, youtubeId } from "../api/_lib/structure.js";
 import contentApi from "../api/content.js";
 import draftApi from "../api/draft.js";
 import historyApi from "../api/history.js";
 
 const { diff } = await import("../src/editor/model.ts");
 const { mergeLayout, splitContent, splitPatch } = await import("../src/editor/layout.ts");
+const { othersChanged, rebase } = await import("../src/editor/rebase.ts");
 const { icon } = await import("../src/lib/icons.ts");
 
 const ROOT = new URL("../", import.meta.url);
@@ -475,5 +476,68 @@ describe("what the editor sends", () => {
     Object.assign(current.text, Object.fromEntries(Object.entries(added.text).filter(([k]) => k.startsWith(S1))));
     assert.deepEqual(diff(start, current, "home"), { patch: {}, count: 0 });
     assert.equal(diffStructure("home", start, added).count, 1);
+  });
+});
+
+describe("edits made while a save is on its way", () => {
+  const start = () => mergeLayout(page("services"), page("layout"));
+  const add = (c, change) => mergeLayout(applyStructure("services", splitContent(c).page, change).content, splitContent(c).layout);
+  /** The server's answer to what was sent, with the spaces it tidies up. */
+  const text = (c, key, en) => { c.text[key] = { ...c.text[key], en }; return c; };
+
+  test("nothing changed since: exactly the server's version", () => {
+    const sent = text(start(), "hero.eyebrow", "Sent");
+    const base = text(structuredClone(sent), "hero.eyebrow", "Sent");
+    assert.equal(rebase("services", base, sent, structuredClone(sent)), base);
+    assert.equal(othersChanged("services", text(start(), "hero.eyebrow", " Sent  "), base), false);
+  });
+
+  test("a text, a photo's description, a button, SEO, the footer, a section and an item all stay", () => {
+    const sent = text(start(), "hero.eyebrow", "Sent");
+    let now = add(sent, { sections: { add: [{ id: S1, type: "cards" }], order: ["hero", S1] }, lists: { steps: { add: [{ id: X1 }], remove: ["step1"] } } });
+    now.text[`${S1}.title`] = both("Typed while saving");
+    now.text["layout:nav.about"].en = "Me";
+    now.seo.title.es = "Título";
+    now.seo.noindex = true;
+    const button = Object.keys(now.buttons).find((k) => !k.startsWith("layout:") && !k.startsWith(S1));
+    now.buttons[button].link = "contact";
+    now.buttons[button].text.es = "Ir";
+    const image = Object.keys(now.images)[0];
+    now.images[image].alt.en = "New words";
+    // Meanwhile another editor changed a text and added a section.
+    const base = add(text(structuredClone(sent), "hero.title", "Other editor"), { sections: { add: [{ id: S2, type: "text" }] } });
+    assert.equal(othersChanged("services", sent, base), true);
+    const out = rebase("services", base, sent, now);
+    assert.equal(out.text["hero.title"].en, "Other editor");
+    assert.equal(out.text[`${S1}.title`].en, "Typed while saving");
+    assert.ok(out.sections[S1] && out.sections[S2]);
+    assert.ok(out.lists.steps.some((s) => s.id === X1) && !out.lists.steps.some((s) => s.id === "step1"));
+    assert.equal(out.text["layout:nav.about"].en, "Me");
+    assert.equal(out.seo.title.es, "Título");
+    assert.equal(out.seo.noindex, true);
+    assert.deepEqual([out.buttons[button].link, out.buttons[button].text.es], ["contact", "Ir"]);
+    assert.equal(out.images[image].alt.en, "New words");
+    assertComplete("services", splitContent(out).page);
+    // What is left to save is what was changed since, and nothing else.
+    assert.deepEqual(diff(base, out, "services").patch.text, diff(sent, now, "services").patch.text);
+  });
+
+  test("undone while saving: that is a change too", () => {
+    const sent = add(start(), { sections: { add: [{ id: S1, type: "text" }] } });
+    const out = rebase("services", structuredClone(sent), sent, start());
+    assert.equal(out.sections?.[S1], undefined);
+    assert.equal(diff(sent, out, "services").count, 1);
+  });
+
+  test("deleting a step counts once, not once for every step that gets a new number", () => {
+    const saved = start();
+    const now = mergeLayout(renumber("services", applyStructure("services", splitContent(saved).page, { lists: { steps: { remove: ["step1"] } } }).content), splitContent(saved).layout);
+    const { patch, count } = diff(saved, now, "services");
+    assert.equal(count, 1);
+    assert.ok(Object.keys(patch.text).length > 0); // the new numbers are saved
+    // A number someone typed is an edit like any other.
+    const typed = start();
+    typed.text["step1.label"] = both("STEP 04", "PASO 04");
+    assert.equal(diff(saved, typed, "services").count, 2);
   });
 });

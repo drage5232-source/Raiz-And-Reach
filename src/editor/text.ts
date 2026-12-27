@@ -76,6 +76,15 @@ function begin(el: HTMLElement, click?: MouseEvent) {
     ? h("button", { class: "rr-btn", type: "button", onclick: () => { finishTextEditing(); openBusiness(ed); } }, "Change the link…")
     : null;
 
+  let height = el.getBoundingClientRect().height;
+  /** One line more or less: the card keeps clear of the text. */
+  const follow = () => {
+    const now = el.getBoundingClientRect().height;
+    if (now === height || !session) return;
+    height = now;
+    place(session);
+  };
+
   const fields: HTMLElement[] = [];
   if (!inline) {
     fields.push(field({
@@ -85,6 +94,7 @@ function begin(el: HTMLElement, click?: MouseEvent) {
       oninput: (v) => {
         ed.change((c) => { c.text[key][lang] = v; }, group);
         ed.render();
+        follow();
       },
     }).el);
   }
@@ -131,13 +141,9 @@ function begin(el: HTMLElement, click?: MouseEvent) {
       el.contentEditable = "true";
     }
     el.spellcheck = true;
-    let height = el.getBoundingClientRect().height;
     on(el, "input", () => {
       ed.change((c) => { c.text[key][lang] = domToText(el); }, group);
-      // One line more or less: the card keeps clear of the text.
-      if (el.getBoundingClientRect().height === height || !session) return;
-      height = el.getBoundingClientRect().height;
-      place(session);
+      follow();
     });
     on(el, "keydown", ((e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
@@ -202,6 +208,9 @@ function placeCaret(e: MouseEvent) {
 }
 
 const place = (s: Session) => placeNear(s.card, s.el);
+
+/** The text being typed in on the page, if any. */
+export const editedText = () => session?.el;
 
 /** Close the text being edited, keeping the changes. Empty text goes back to what it was. */
 export function finishTextEditing() {

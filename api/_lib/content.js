@@ -124,7 +124,7 @@ function cleanLink(value, label) {
   if (link.length > LIMITS.link) throw new HttpError(400, `${label}: the link is too long.`);
   const site = SITE_LINK.exec(link);
   if (site) {
-    if (site[1] in PAGES) return link;
+    if (Object.hasOwn(PAGES, site[1])) return link;
     throw new HttpError(400, `${label}: unknown page "${site[1]}".`);
   }
   if (/^mailto:[^\s@<>"]+@[^\s@<>"]+$/i.test(link) || /^tel:\+?[0-9 ().-]{3,30}$/i.test(link)) return link;
@@ -134,7 +134,8 @@ function cleanLink(value, label) {
   } catch {
     throw new HttpError(400, `${label}: "${link}" isn't a valid web address (it should start with https://).`);
   }
-  if ((url.protocol !== "https:" && url.protocol !== "http:") || !url.hostname.includes(".") || /[\s<>"]/.test(link))
+  // new URL() forgives "https:/example.com"; the site's own links need both slashes.
+  if (!/^https?:\/\//i.test(link) || !url.hostname.includes(".") || /[\s<>"]/.test(link))
     throw new HttpError(400, `${label}: "${link}" isn't a valid web address (it should start with https://).`);
   return link;
 }
@@ -145,6 +146,10 @@ function applyButton(button, change, key) {
   if (change.text !== undefined) applyLocalized(button.text, change.text, LIMITS.button, `${label} text`);
   if (change.link !== undefined) button.link = cleanLink(change.link, label);
 }
+
+/** The uploaded photos a change puts on the page. */
+export const newUploads = (patch) =>
+  [...new Set([...Object.values(patch.images ?? {}).map((change) => change?.src), patch.seo?.share_image])].filter((src) => typeof src === "string" && src.startsWith("/assets/img/uploads/"));
 
 /**
  * Apply an editor's changes to a page's content and describe them.

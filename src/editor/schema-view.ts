@@ -139,7 +139,7 @@ export async function openSchema(ed: Editor) {
         if (!text) return input.focus();
         const same = JSON.stringify(JSON.parse(tokenToSite(text, location.origin))) === JSON.stringify(generated);
         setOverride(same ? "" : text);
-        toast(same ? "That's the same as the automatic version, so the automatic one stays." : "Code changed. Save draft, then Publish to put it live.", same ? "info" : "success");
+        toast(same ? "That's the same as the automatic version, so the automatic one stays." : "Code changed. Save draft, then Publish to put it live.", same ? "info" : "ok");
         show();
       } }, `Use this code (${LANG_NAMES[lang]})`);
       const cancel = h("button", { class: "rr-btn rr-btn--sm", type: "button", onclick: () => show() }, "Cancel");

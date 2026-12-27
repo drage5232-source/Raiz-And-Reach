@@ -16,6 +16,11 @@ const content = () => (ed.page === "services" ? ed.current : saved);
 
 export async function startServices(editor: Editor) {
   ed = editor;
+  await refreshServices();
+}
+
+/** Get the services again: at the start, and after the draft was discarded. */
+export async function refreshServices() {
   if (ed.page === "services") return;
   try {
     saved = (await api.content("services")).content;

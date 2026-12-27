@@ -190,7 +190,8 @@ export function buildPageSchema(src: SchemaSource, page: PageKey, lang: Lang, si
 
   if (page === "pricing") {
     const offers = c.list("plans").flatMap(({ id }) => {
-      const price = Number(c.text(`${id}.price`).replace(/[^0-9.]/g, ""));
+      // "500-800" or "from 500" starts at 500.
+      const price = Number(/\d[\d,]*(\.\d+)?/.exec(c.text(`${id}.price`))?.[0].replaceAll(",", ""));
       if (!Number.isFinite(price) || price <= 0) return [];
       return [{
         "@type": "Offer",

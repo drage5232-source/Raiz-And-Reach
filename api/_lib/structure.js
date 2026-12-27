@@ -221,6 +221,9 @@ function fillFields(page, content, old) {
   }
 }
 
+/** Whether a text is still the starter one with a number ("STEP 02"), in this language. */
+export const isNumbered = (field, l, text) => field[l].includes("{nn}") && new RegExp(`^${field[l].replace("{nn}", "\\d\\d")}$`).test(text);
+
 /**
  * Number the items again after some were added, moved or deleted: a text that is still the starter
  * one with a number ("STEP 02") gets the item's new place. Labels in the editor's own words stay.
@@ -231,7 +234,7 @@ export function renumber(page, content) {
   for (const [key, { owner, field }] of keys.text) {
     if (!field.en.includes("{nn}") || !out.text[key]) continue;
     const place = String(lists.get(owner.list).items.indexOf(owner) + 1).padStart(2, "0");
-    for (const l of LANGS) if (new RegExp(`^${field[l].replace("{nn}", "\\d\\d")}$`).test(out.text[key][l])) out.text[key][l] = field[l].replace("{nn}", place);
+    for (const l of LANGS) if (isNumbered(field, l, out.text[key][l])) out.text[key][l] = field[l].replace("{nn}", place);
   }
   return out;
 }

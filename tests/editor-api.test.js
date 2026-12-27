@@ -59,6 +59,8 @@ function call(api, method, path, { body, user, headers = {}, origin = SITE, ip =
 }
 const read = async (res) => ({ status: res.status, body: await res.json() });
 const home = (ref = "main") => JSON.parse(gh.file(ref, "src/content/pages/home.json"));
+/** A photo's address after a real upload. */
+const uploaded = async () => (await read(await call(uploadApi, "POST", "/api/upload", { user: ERIKA, body: JPEG }))).body.src;
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 2, 3]);
 
 describe("content files", () => {
@@ -268,6 +270,59 @@ describe("drafts", () => {
     assert.equal(gh.branches.has("content-draft"), true);
   });
 
+  test("a save during someone else's publish isn't lost, and doesn't go live unchecked", async () => {
+    const put = (user, en) => call(contentApi, "PUT", "/api/content", { user, body: { page: "home", text: { "hero.eyebrow": { en } } } });
+    for (const moment of ["POST /merges", "GET /compare/"]) {
+      gh = new FakeGitHub("owner/site", repoFiles);
+      globalThis.fetch = gh.fetch;
+      await put(ERIKA, "Checked");
+      let late = false;
+      // Another editor saves right after GitHub answered this step of the publish.
+      globalThis.fetch = async (url, init = {}) => {
+        const res = await gh.fetch(url, init);
+        if (!late && `${init.method} ${new URL(url).pathname.replace("/repos/owner/site", "")}`.startsWith(moment)) {
+          late = true;
+          gh.push("content-draft", { "src/content/pages/home.json": gh.file("content-draft", "src/content/pages/home.json").replace("Checked", "Saved late") });
+        }
+        return res;
+      };
+      assert.equal((await call(draftApi, "POST", "/api/draft", { user: AGENCY })).status, 200);
+      assert.equal(late, true, moment);
+      assert.equal(home().text["hero.eyebrow"].en, "Checked", moment);
+      assert.equal(home("content-draft").text["hero.eyebrow"].en, "Saved late", moment);
+      const status = await read(await call(draftApi, "GET", "/api/draft", { user: ERIKA }));
+      assert.deepEqual([status.body.hasDraft, status.body.pages], [true, ["home"]]);
+    }
+  });
+
+  test("published is published, also when removing the draft fails", async () => {
+    await call(contentApi, "PUT", "/api/content", { user: ERIKA, body: { page: "home", text: { "hero.eyebrow": { en: "Live now" } } } });
+    globalThis.fetch = (url, init = {}) => (init.method === "DELETE" ? Promise.resolve(new Response("{}", { status: 502 })) : gh.fetch(url, init));
+    const log = console.error;
+    console.error = () => {};
+    try {
+      assert.equal((await call(draftApi, "POST", "/api/draft", { user: ERIKA })).status, 200);
+    } finally {
+      console.error = log;
+    }
+    assert.equal(home().text["hero.eyebrow"].en, "Live now");
+  });
+
+  test("a refused save leaves no empty draft behind", async () => {
+    assert.equal((await call(contentApi, "PUT", "/api/content", { user: ERIKA, body: { page: "home", text: { "hero.eyebrow": { en: "" } } } })).status, 400);
+    assert.equal((await call(settingsApi, "PUT", "/api/settings", { user: ERIKA, body: { phone: "call me" } })).status, 400);
+    assert.equal(gh.branches.has("content-draft"), false);
+  });
+
+  test("a web address without both slashes is refused: the build would stop on it", async () => {
+    for (const link of ["https:/example.com", "https:example.com", "constructor", "constructor#x"]) {
+      const res = await read(await call(contentApi, "PUT", "/api/content", { user: ERIKA, body: { page: "home", buttons: { "card1.button": { link } } } }));
+      assert.equal(res.status, 400, link);
+    }
+    assert.equal((await call(settingsApi, "PUT", "/api/settings", { user: ERIKA, body: { honeybook: "https:/app.honeybook.com/x" } })).status, 400);
+    assert.equal((await call(contentApi, "PUT", "/api/content", { user: ERIKA, body: { page: "home", buttons: { "card1.button": { link: "HTTPS://example.com/a" } } } })).status, 200);
+  });
+
   test("discard throws the draft away", async () => {
     await call(contentApi, "PUT", "/api/content", { user: ERIKA, body: { page: "home", text: { "hero.eyebrow": { en: "Oops" } } } });
     assert.equal((await call(draftApi, "DELETE", "/api/draft", { user: ERIKA })).status, 200);
@@ -304,6 +359,15 @@ describe("photos", () => {
     assert.equal(status.body.photos, 1);
     await call(draftApi, "POST", "/api/draft", { user: ERIKA });
     assert.ok(gh.file("main", `public${up.body.src}`));
+  });
+
+  test("a photo that went away with a discarded draft can't be saved", async () => {
+    const src = await uploaded();
+    await call(draftApi, "DELETE", "/api/draft", { user: AGENCY });
+    const res = await read(await call(contentApi, "PUT", "/api/content", { user: ERIKA, body: { page: "home", images: { "hero.photo_1": { src, width: 800, height: 1000 } } } }));
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /upload it again/);
+    assert.equal(gh.branches.has("content-draft"), false);
   });
 
   test("non-images and oversized files are refused", async () => {
@@ -418,7 +482,7 @@ describe("business settings", () => {
   test("an unchanged save makes no commit", async () => {
     const res = await read(await put({ phone: settings().phone }));
     assert.equal(res.body.saved, false);
-    assert.equal(gh.branches.has("content-draft"), true);
+    assert.equal(gh.branches.has("content-draft"), false); // and no empty draft
     const status = await read(await call(draftApi, "GET", "/api/draft", { user: ERIKA }));
     assert.equal(status.body.saves.length, 0);
   });
@@ -468,11 +532,12 @@ describe("page SEO: link previews, focus phrase, hide from Google", () => {
   const put = (seo) => call(contentApi, "PUT", "/api/content", { user: ERIKA, body: { page: "home", seo } });
 
   test("saves share wording, focus phrase, share image and the hide switch", async () => {
+    const image = await uploaded();
     const res = await read(await put({
       share_title: { en: "  Big brands. Local heart.  " },
       share_description: { es: "Descripción para compartir" },
       focus: { en: "social media marketing", es: "marketing en redes sociales" },
-      share_image: "/assets/img/uploads/2026-12/share-home-abc123.jpg",
+      share_image: image,
       noindex: true,
     }));
     assert.equal(res.status, 200);
@@ -481,7 +546,7 @@ describe("page SEO: link previews, focus phrase, hide from Google", () => {
     assert.equal(seo.share_title.es, "");
     assert.equal(seo.share_description.es, "Descripción para compartir");
     assert.equal(seo.focus.es, "marketing en redes sociales");
-    assert.equal(seo.share_image, "/assets/img/uploads/2026-12/share-home-abc123.jpg");
+    assert.equal(seo.share_image, image);
     assert.equal(seo.noindex, true);
     assert.equal(home().seo.noindex, false); // live until published
 
@@ -570,7 +635,7 @@ describe("custom structured data", () => {
       assert.match(res.body.error, /^Custom structured data: /);
       assert.match(res.body.error, message);
     }
-    assert.equal(home("content-draft").seo.custom_schema, ""); // nothing saved
+    assert.equal(gh.branches.has("content-draft"), false); // nothing saved
   });
 
   test("lists and @graph blocks are accepted; a lone < in text is fine", () => {
@@ -653,15 +718,16 @@ describe("header and footer", () => {
   });
 
   test("menu text and a logo are saved as a draft of the header and footer only", async () => {
+    const logo = await uploaded();
     const res = await read(await put({
       text: { "nav.about": { en: "About Me" }, "label.follow_us": { es: "Sígueme" } },
-      images: { "footer.logo": { src: "/assets/img/uploads/new-logo.png", width: 600, height: 600 } },
+      images: { "footer.logo": { src: logo, width: 600, height: 600 } },
     }));
     assert.equal(res.status, 200);
     assert.equal(layout().text["nav.about"].en, "About Me");
     assert.equal(layout().text["nav.about"].es, "Sobre mí");
     assert.equal(layout().text["label.follow_us"].es, "Sígueme");
-    assert.equal(layout().images["footer.logo"].src, "/assets/img/uploads/new-logo.png");
+    assert.equal(layout().images["footer.logo"].src, logo);
     assert.equal(gh.file("content-draft", "src/content/pages/home.json"), pageFiles["src/content/pages/home.json"]);
     const status = (await read(await call(draftApi, "GET", "/api/draft", { user: ERIKA }))).body;
     assert.equal(status.saves[0].message, "Edit Header & footer: 2 texts, 1 photo");

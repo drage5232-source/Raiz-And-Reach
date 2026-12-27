@@ -17,7 +17,8 @@ export function isValidLink(link: string): boolean {
   if (/^mailto:[^\s@<>"]+@[^\s@<>"]+$/i.test(link) || /^tel:\+?[0-9 ().-]{3,30}$/i.test(link)) return true;
   try {
     const url = new URL(link);
-    return (url.protocol === "https:" || url.protocol === "http:") && url.hostname.includes(".") && !/[\s<>"]/.test(link);
+    // new URL() forgives "https:/example.com"; isExternal() and the pages don't.
+    return /^https?:\/\//i.test(link) && url.hostname.includes(".") && !/[\s<>"]/.test(link);
   } catch {
     return false;
   }
@@ -26,7 +27,7 @@ export function isValidLink(link: string): boolean {
 /** The page and section of a site link, or null for a web address (or a link that isn't valid). */
 export function siteTarget(link: string): { page: PageKey; anchor: string } | null {
   const m = INTERNAL.exec(link);
-  return m && m[1] in PAGES ? { page: m[1] as PageKey, anchor: m[2] ?? "" } : null;
+  return m && Object.hasOwn(PAGES, m[1]) ? { page: m[1] as PageKey, anchor: m[2] ?? "" } : null;
 }
 
 /** The href for a link on `page` in `lang`. A section of the same page is just "#section". */

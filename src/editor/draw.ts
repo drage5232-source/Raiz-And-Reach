@@ -6,13 +6,13 @@ import { LAYOUT, LAYOUT_PREFIX, mergeLayout, splitContent } from "./layout";
 import type { SequenceChange } from "./model";
 import { finishTextEditing } from "./text";
 
-/** Tags, classes, icons and which content goes where; not the texts, photos and links themselves. */
+/** Tags, classes, icons and which content goes where; not the texts, photos and links themselves (but which video). */
 export function skeleton(el: Element): string {
   if (el.tagName.toLowerCase() === "svg") return el.innerHTML;
   const cls = [...el.classList].filter((c) => !/^(is-|rr-)/.test(c)).join(" ");
-  const { edit, editImage, editButton } = (el as HTMLElement).dataset;
+  const { edit, editImage, editButton, video } = (el as HTMLElement).dataset;
   const inside = edit !== undefined ? "" : [...el.children].map(skeleton).join("");
-  return `<${el.tagName} ${cls}|${edit ?? ""}|${editImage ?? ""}|${editButton ?? ""}>${inside}</>`;
+  return `<${el.tagName} ${cls}|${edit ?? ""}|${editImage ?? ""}|${editButton ?? ""}|${video ?? ""}>${inside}</>`;
 }
 export const skeletons = (el: ParentNode) => [...el.children].map(skeleton).join("");
 

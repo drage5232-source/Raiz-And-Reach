@@ -5,7 +5,7 @@
 //   DELETE  discard them
 import { requireEditor } from "./_lib/auth.js";
 import { contentPath, LAYOUT, pageOfPath, parseContent, unfinishedPages } from "./_lib/content.js";
-import { deleteDraft, draftBranch, draftStatus, getFile, publishDraft } from "./_lib/github.js";
+import { deleteDraft, draftStatus, getFile, publishDraft } from "./_lib/github.js";
 import { HttpError, json, route } from "./_lib/http.js";
 
 function describe(status) {
@@ -22,7 +22,7 @@ async function checkFinished(status) {
   const changed = [...new Set(status.files.map(pageOfPath))].filter((page) => page && page !== "site");
   const pages = await Promise.all(
     changed.map(async (page) => {
-      const file = await getFile(contentPath(page), draftBranch());
+      const file = await getFile(contentPath(page), status.sha);
       return file && { page, content: parseContent(file.text, `${page} draft`, { seo: page !== LAYOUT }) };
     }),
   );

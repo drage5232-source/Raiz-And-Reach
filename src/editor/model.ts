@@ -2,7 +2,7 @@
 import { textToHtml } from "../lib/text";
 import type { ContentButton, ContentImage, Localized, PageContentFile } from "../lib/content";
 import type { Lang } from "../lib/site";
-import { diffStructure, ownerOf } from "../../api/_lib/structure.js";
+import { diffStructure, isNumbered, ownerOf } from "../../api/_lib/structure.js";
 import { LAYOUT_PREFIX } from "../lib/layout-key";
 import { LAYOUT, structureOf } from "./layout";
 
@@ -113,7 +113,11 @@ export function diff(saved: PageContent, current: PageContent, page: string): { 
     const d = localizedDiff(saved.text[key], current.text[key]);
     if (d) {
       (patch.text ??= {})[key] = d;
-      count += Object.keys(d).length;
+      // "STEP 03" that became "STEP 02" because another step was deleted isn't an edit of its own.
+      const layout = key.startsWith(LAYOUT_PREFIX);
+      const { owner, field } = structures[layout ? 1 : 0].now.keys.text.get(layout ? key.slice(LAYOUT_PREFIX.length) : key) ?? {};
+      const renumbered = Boolean(owner?.list && patch.lists?.[(layout ? LAYOUT_PREFIX : "") + owner.list]);
+      count += (Object.keys(d) as Lang[]).filter((l) => !(renumbered && isNumbered(field, l, saved.text[key][l]) && isNumbered(field, l, d[l]))).length;
     }
   }
   for (const key of keysOf("images")) {

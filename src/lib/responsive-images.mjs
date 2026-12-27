@@ -10,7 +10,8 @@ export const WEBP_QUALITY = 78;
 /** Folders (under public/assets/img) whose photos get smaller copies. */
 export const FOLDERS = ["photos", "uploads"];
 
-const resized = (sharp, file, w) => sharp(file).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: WEBP_QUALITY });
+// failOn "none": browsers show photos with small faults in the file, so they get copies too.
+const resized = (sharp, file, w) => sharp(file, { failOn: "none" }).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: WEBP_QUALITY });
 
 /** The photo a copy is made from ("/assets/img/_w/photos/x-800.webp" -> name "photos/x", width 800), or null. */
 export function variantSource(url) {
@@ -61,17 +62,41 @@ export function responsiveImages() {
             const src = `/assets/img/${folder}/${rel.split(path.sep).join("/")}`;
             if (!variantPath(src, 1)) continue;
             const file = path.join(root, rel);
-            const { width } = await sharp(file).metadata();
-            const widths = widthsFor(width ?? 0);
-            if (!widths.length) continue;
-            photos++;
-            for (const w of widths) {
-              const target = path.join(out, ...variantPath(src, w).split("/").filter(Boolean));
-              await fs.mkdir(path.dirname(target), { recursive: true });
-              await resized(sharp, file, w).toFile(target);
-              made++;
+            try {
+              // Phones save an upright photo on its side with a note to turn it: the page has its size as seen.
+              const { width, height, orientation = 1 } = await sharp(file, { failOn: "none" }).metadata();
+              const widths = widthsFor((orientation >= 5 ? height : width) ?? 0);
+              if (!widths.length) continue;
+              photos++;
+              for (const w of widths) {
+                const target = path.join(out, ...variantPath(src, w).split("/").filter(Boolean));
+                await fs.mkdir(path.dirname(target), { recursive: true });
+                await fs.writeFile(target, await resized(sharp, file, w).toBuffer());
+                made++;
+              }
+            } catch (err) {
+              // One photo must not stop everyone's changes from going live.
+              logger.warn(`${src}: ${err.message}`);
             }
           }
+        }
+        // A copy a page asks for that couldn't be made: the photo itself (browsers look at what's in
+        // the file, not at its name). Without it, visitors would see a broken photo.
+        const pages = (await fs.readdir(out, { recursive: true })).filter((f) => f.endsWith(".html"));
+        const wanted = new Set();
+        for (const page of pages) for (const [url] of (await fs.readFile(path.join(out, page), "utf8")).matchAll(/\/assets\/img\/_w\/[\w\-./]+\.webp/g)) wanted.add(url);
+        for (const url of wanted) {
+          const target = path.join(out, ...url.split("/").filter(Boolean));
+          if (await fs.stat(target).catch(() => null)) continue;
+          const photo = path.join(out, "assets", "img", ...(variantSource(url)?.name ?? "").split("/"));
+          const name = (await fs.readdir(path.dirname(photo)).catch(() => [])).find((f) => path.parse(f).name === path.basename(photo) && /\.(jpe?g|png|webp|gif|avif)$/i.test(f));
+          if (!name) {
+            logger.warn(`${url}: no photo for it`);
+            continue;
+          }
+          await fs.mkdir(path.dirname(target), { recursive: true });
+          await fs.copyFile(path.join(path.dirname(photo), name), target);
+          logger.warn(`${url}: used the photo as it is`);
         }
         logger.info(`${made} smaller WebP copies of ${photos} photos`);
       },

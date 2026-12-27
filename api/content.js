@@ -4,8 +4,8 @@
 //        -> { page, content, saved, dropped }   (dropped: see applyPatch)
 // page "layout" is the header and footer shown on every page (src/content/layout.json; no seo).
 import { requireEditor } from "./_lib/auth.js";
-import { applyPatch, checkPage, contentName, contentPath, LAYOUT, parseContent, serialize } from "./_lib/content.js";
-import { draftBranch, ensureDraftBranch, getFile, liveBranch, putFile, readBranch } from "./_lib/github.js";
+import { applyPatch, checkPage, contentName, contentPath, LAYOUT, newUploads, parseContent, serialize } from "./_lib/content.js";
+import { draftBranch, ensureDraftBranch, getFile, hasFile, liveBranch, putFile, readBranch } from "./_lib/github.js";
 import { HttpError, json, readJson, route } from "./_lib/http.js";
 
 async function load(page, branch) {
@@ -33,11 +33,16 @@ export default route({
     const user = requireEditor(request);
     const { page: rawPage, ...patch } = await readJson(request);
     const page = checkPage(rawPage);
-    await ensureDraftBranch();
     // Apply to the latest draft, so two editors changing different texts don't undo each other.
-    const current = await load(page, draftBranch());
+    const branch = await readBranch();
+    const current = await load(page, branch);
     const { content, summary, changed, dropped } = applyPatch(current.content, patch, page);
     if (!changed) return json({ page, content, saved: false, dropped });
+    // An uploaded photo is gone when someone discarded the draft it was in.
+    for (const src of newUploads(patch))
+      if (!(await hasFile(`public${src}`, branch))) throw new HttpError(400, "A photo you added isn't on the server any more. Please upload it again.");
+    // Only now: a refused save must not leave an empty draft behind.
+    await ensureDraftBranch();
     await putFile(contentPath(page), serialize(content), {
       message: `Edit ${contentName(page)}: ${summary}`,
       sha: current.sha,

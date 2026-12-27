@@ -48,6 +48,7 @@ export function startButtons(editor: Editor) {
     e.stopPropagation();
     if (session?.el === el) return;
     finishButtonEditing();
+    if (session) return; // its web address has to be put right first
     begin(el);
   }, true);
   document.addEventListener("mousedown", (e) => {
@@ -60,7 +61,7 @@ export function startButtons(editor: Editor) {
 
 /** Edit a button as if it had been clicked. */
 export function editButton(el: HTMLElement) {
-  finishButtonEditing();
+  finishButtonEditing(true);
   begin(el);
 }
 

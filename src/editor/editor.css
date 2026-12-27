@@ -72,6 +72,14 @@ html.rr-editor-on :is(.hero, .page-hero) [data-reveal] { animation: none !import
 .rr-bar__status.is-live { color: var(--rr-green); }
 .rr-bar__sep { width: 1px; height: 24px; background: var(--rr-line); margin: 0 4px; }
 .rr-bar__user { font-weight: 600; color: var(--rr-muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Small laptops: everything has to fit, Log out too. */
+@media (max-width: 1240px) {
+  .rr-bar { gap: 8px; padding: 0 8px; }
+  .rr-bar__right { gap: 4px; flex: none; }
+  .rr-bar__left { gap: 8px; }
+  .rr-bar__right .rr-btn { padding-left: 10px; padding-right: 10px; }
+  .rr-bar__user, .rr-bar .rr-badge { display: none; }
+}
 .rr-bar--notice { justify-content: center; gap: 16px; font-weight: 500; }
 
 /* --- Text card --------------------------------------------------------------------------- */
@@ -159,10 +167,11 @@ html.rr-editor-on :is(.hero, .page-hero) [data-reveal] { animation: none !import
 .rr-section--hidden .rr-section__name { color: #8a5a00; }
 html.rr-editor-on .rr-hidden > .container { opacity: .4; }
 /* The second part of a heading may be empty: a place to click for it, next to the heading. */
-html.rr-editor-on .added:hover h2 [data-edit]:empty:not(.rr-is-editing)::before {
+html.rr-editor-on .added:hover h2 [data-edit]:empty:not(.rr-is-editing)::before,
+html.rr-editor-on .bento--wide:hover h3 [data-edit]:empty:not(.rr-is-editing)::before {
   content: "+ words in italics"; position: absolute; white-space: nowrap; opacity: .5; font-size: max(.45em, 15px); line-height: 1.2;
 }
-html.rr-editor-on .added h2 [data-edit].rr-is-editing:empty { display: inline-block; min-width: .6em; min-height: 1em; }
+html.rr-editor-on :is(.added h2, .bento--wide h3) [data-edit].rr-is-editing:empty { display: inline-block; min-width: .6em; min-height: 1em; }
 
 /* The same for the second line under a quote's name (what the client does). */
 html.rr-editor-on .added .quote__role:empty { display: block; min-height: 1.4em; }

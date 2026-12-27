@@ -4,7 +4,7 @@
 // page "site" is Business settings (src/content/site.json), "layout" the header and footer.
 import { requireEditor } from "./_lib/auth.js";
 import { checkPage, contentName, contentPath, LAYOUT, parseContent, restoreValues, serialize } from "./_lib/content.js";
-import { draftBranch, ensureDraftBranch, fileHistory, getFile, liveBranch, putFile } from "./_lib/github.js";
+import { ensureDraftBranch, fileHistory, getFile, liveBranch, putFile, readBranch } from "./_lib/github.js";
 import { HttpError, json, readJson, route } from "./_lib/http.js";
 import { parseSettings, restoreSettings, SETTINGS_NAME, SETTINGS_PATH } from "./_lib/settings.js";
 
@@ -34,13 +34,13 @@ export default route({
     const old = await getFile(path, version.sha);
     if (!old) throw new HttpError(404, "That version of the page can't be found.");
 
-    await ensureDraftBranch();
     // A draft started before the file was added doesn't have it yet: start from the live one.
-    const current = (await getFile(path, draftBranch())) ?? { ...(await getFile(path, liveBranch())), sha: undefined };
+    const current = (await getFile(path, await readBranch())) ?? { ...(await getFile(path, liveBranch())), sha: undefined };
     const now = parse(current.text, `${page} draft`);
     const content = restore(now, parse(old.text, `${page}@${sha}`));
     if (serialize(content) !== current.text) {
       const date = version.date.slice(0, 10);
+      await ensureDraftBranch();
       await putFile(path, serialize(content), {
         message: `Restore ${name} to the version of ${date}`,
         sha: current.sha,

@@ -76,7 +76,8 @@ function cleanUrl(value, label, { required = false, hosts } = {}) {
   } catch {
     throw new HttpError(400, `${label}: "${s}" isn't a valid web address (it should start with https://).`);
   }
-  if (url.protocol !== "https:" || !url.hostname.includes(".") || /[\s"']/.test(s))
+  // new URL() forgives "https:/example.com", which would go to a page of this site.
+  if (!/^https:\/\//i.test(s) || !url.hostname.includes(".") || /[\s"']/.test(s))
     throw new HttpError(400, `${label}: "${s}" isn't a valid web address (it should start with https://).`);
   const host = url.hostname.toLowerCase();
   if (hosts && !hosts.some((h) => host === h || host.endsWith(`.${h}`)))

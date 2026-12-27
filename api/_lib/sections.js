@@ -251,7 +251,7 @@ export const SECTION_TYPES = {
     name: "Logos",
     about: "Brands or partners in a row.",
     options: { background: BACKGROUND, label: onOff(true, "Small label") },
-    text: { label: text("Brands I've worked with", "Marcas con las que he trabajado", { when: "label" }) },
+    text: { label: text("Brands I've worked with", "Marcas con las que he trabajado", { when: "label", ok: true }) },
     lists: { logos: { item: "logo", min: 2, max: 12, start: 3 } },
   },
   video: {

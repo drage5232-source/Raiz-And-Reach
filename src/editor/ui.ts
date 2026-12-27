@@ -23,6 +23,31 @@ document.body.append(root);
 
 export const isEditorUi = (target: EventTarget | null) => target instanceof Node && root.contains(target);
 
+/**
+ * Many people double-click everything. After the first click things move or open, so the second one
+ * lands on something else: the next card's bin, a kind of section in the library, a text. The second
+ * click of a double click only counts on the button that got the first.
+ */
+export function ignoreStrayClicks() {
+  let first: Element | null = null;
+  const control = (t: EventTarget | null) => (t instanceof Element ? (t.closest("button, a, input, select, textarea, label") ?? t) : null);
+  const check = (e: MouseEvent) => {
+    const now = control(e.target);
+    if (e.detail > 1 && now !== first && (isEditorUi(now) || inEditor)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (e.type !== "click") return;
+    first = now;
+    inEditor = isEditorUi(now);
+  };
+  let inEditor = false;
+  // On the window: before anything on the page sees it.
+  window.addEventListener("mousedown", check, true);
+  window.addEventListener("click", check, true);
+}
+
 const toasts = h("div", { class: "rr-toasts", role: "status", "aria-live": "polite" });
 root.append(toasts);
 

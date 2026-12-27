@@ -77,6 +77,14 @@ export async function getFile(path, ref) {
   return { text: Buffer.from(data.content, "base64").toString("utf8"), sha: data.sha };
 }
 
+/** Whether a file exists at a branch, also a photo of several MB (GitHub's plain JSON type is for up to 1 MB). */
+export async function hasFile(path, ref) {
+  const res = await gh("GET", `/contents/${enc(path)}?ref=${encodeURIComponent(ref)}`, undefined, "application/vnd.github.object+json");
+  await res.body?.cancel();
+  if (!res.ok && res.status !== 404) throw new Error(`GitHub look up ${path}@${ref}: ${res.status}`);
+  return res.ok;
+}
+
 /** A file's raw bytes at a branch, or null if missing. */
 export async function getRaw(path, ref) {
   const res = await gh("GET", `/contents/${enc(path)}?ref=${encodeURIComponent(ref)}`, undefined, "application/vnd.github.raw+json");
@@ -101,17 +109,20 @@ export async function putFile(path, content, { message, sha, author }) {
     });
     return data.commit.sha;
   } catch (err) {
-    if (err.status === 409 || err.status === 422)
+    // 404: the draft was just published or discarded by someone else.
+    if ([404, 409, 422].includes(err.status))
       throw new HttpError(409, "This page was changed by someone else a moment ago. Reload to see the latest version.");
     throw err;
   }
 }
 
-/** What the draft holds compared with the live site. */
+/** What the draft holds compared with the live site. sha: the draft's last save this is about. */
 export async function draftStatus() {
-  if (!(await branchSha(draftBranch()))) return { hasDraft: false, files: [], commits: [] };
-  const cmp = await ghJson("GET", `/compare/${enc(liveBranch())}...${enc(draftBranch())}`);
+  const sha = await branchSha(draftBranch());
+  if (!sha) return { sha, hasDraft: false, files: [], commits: [] };
+  const cmp = await ghJson("GET", `/compare/${enc(liveBranch())}...${sha}`);
   return {
+    sha,
     hasDraft: cmp.ahead_by > 0,
     files: (cmp.files ?? []).map((f) => f.filename),
     commits: (cmp.commits ?? []).map((c) => ({
@@ -124,8 +135,10 @@ export async function draftStatus() {
 }
 
 /**
- * Put the draft live: merge the draft branch into the live branch, then remove it.
+ * Put the draft live: merge it into the live branch, then remove the draft branch.
  * check: gets the draft's status first, and throws if it can't go live yet.
+ * What goes live is exactly what was checked (one commit, not "the branch"): a save made by
+ * someone else in the meantime stays in the draft.
  */
 export async function publishDraft(user, check) {
   const status = await draftStatus();
@@ -135,7 +148,7 @@ export async function publishDraft(user, check) {
   try {
     await ghJson("POST", "/merges", {
       base: liveBranch(),
-      head: draftBranch(),
+      head: status.sha,
       commit_message: `Publish site edits\n\nPublished by ${user.name}. Edits by ${names}.`,
     });
   } catch (err) {
@@ -143,7 +156,12 @@ export async function publishDraft(user, check) {
       throw new HttpError(409, "The live site changed in a way that clashes with these edits. Please ask your web developer to publish them.");
     throw err;
   }
-  await deleteDraft();
+  try {
+    if ((await branchSha(draftBranch())) === status.sha) await deleteDraft();
+  } catch (err) {
+    // It is live: tidying up failing must not look like publishing failed.
+    console.error(err);
+  }
   return status;
 }
 

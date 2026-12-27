@@ -24,11 +24,11 @@ export default route({
   async PUT(request) {
     const user = requireEditor(request);
     const patch = await readJson(request, 50_000);
-    await ensureDraftBranch();
     // Apply to the latest draft, so changes from another editor aren't undone.
-    const current = await load(draftBranch());
+    const current = await load(await readBranch());
     const { content, summary, changed } = applySettingsPatch(current.settings, patch);
     if (!changed) return json({ settings: content, saved: false });
+    await ensureDraftBranch();
     await putFile(SETTINGS_PATH, serialize(content), {
       message: `Edit ${SETTINGS_NAME}: ${summary}`,
       sha: current.sha,

@@ -8,7 +8,7 @@ import css from "./editor.css?inline";
 import { adminLinks, publicAddress, toAdmin, useAdminAddress } from "./address";
 import { api, ApiError, type DraftStatus, type User } from "./api";
 import { clone, diff, DRAFT_NAMES, LANG_NAMES, PAGE_NAMES, textToHtml, type Lang, type PageContent } from "./model";
-import { openBusiness, previewAgain, previewSettings } from "./business";
+import { businessUnsaved, forgetBusiness, openBusiness, previewAgain, previewSettings } from "./business";
 import { openFromAddress } from "./goto";
 import { openHealth } from "./health";
 import { checkCustomSchema, SCHEMA_OVERRIDE_MAX } from "../../api/_lib/custom-schema.js";
@@ -20,12 +20,13 @@ import { opensNewTab, resolveLink } from "../lib/links";
 import { openHistory } from "./history";
 import { isEmptyPatch, LAYOUT, mergeLayout, splitContent, splitPatch, type LayoutContent } from "./layout";
 import { closeOptions } from "./options";
+import { othersChanged, rebase } from "./rebase";
 import { openSeo } from "./seo";
-import { startServices } from "./services";
+import { refreshServices, startServices } from "./services";
 import { brandHtml } from "../lib/text";
-import { startText, finishTextEditing } from "./text";
+import { editedText, startText, finishTextEditing } from "./text";
 import { openUnfinished } from "./unfinished";
-import { closePanel, confirmDialog, h, root, toast } from "./ui";
+import { closePanel, confirmDialog, h, ignoreStrayClicks, root, toast } from "./ui";
 
 /** Shared editor state, handed to the text, photo, SEO and history parts. */
 export interface Editor {
@@ -184,7 +185,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
   function updateBar() {
     const { count } = diff(ed.saved, ed.current, page);
     undoBtn.disabled = undoStack.length === 0;
-    saveBtn.disabled = count === 0;
+    saveBtn.disabled = count === 0 || Boolean(saving);
     const draftPages = status?.hasDraft ? status.pages.map((p) => DRAFT_NAMES[p] ?? p) : [];
     publishBtn.disabled = count === 0 && !status?.hasDraft;
     discardBtn.disabled = count === 0 && !status?.hasDraft;
@@ -213,9 +214,29 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
     closePanel();
   }
 
-  async function save(): Promise<boolean> {
+  let saving: Promise<boolean> | null = null;
+  /** What the running save sends. */
+  let sending = "";
+  let publishing = false;
+
+  /** Save the draft. While a save is running the next one waits for it (Publish right after Save draft, Ctrl+S twice). */
+  function save(): Promise<boolean> {
     finishTextEditing();
     finishButtonEditing(true);
+    if (saving && JSON.stringify(ed.current) === sending) return saving; // it's all in the running one
+    const run: Promise<boolean> = (saving ? saving.then((ok) => ok && saveNow()) : saveNow()).finally(() => {
+      if (saving !== run) return;
+      saving = null;
+      updateBar();
+    });
+    saving = run;
+    updateBar();
+    return run;
+  }
+
+  /** Texts stay open: after waiting for another save, the editor may be typing in the next one. */
+  async function saveNow(): Promise<boolean> {
+    sending = JSON.stringify(ed.current);
     const { patch, count } = diff(ed.saved, ed.current, page);
     if (!count) return true;
     for (const field of ["title", "description"] as const)
@@ -242,29 +263,30 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
         return false;
       }
     }
-    saveBtn.disabled = true;
     saveBtn.textContent = "Saving…";
     try {
       // The page and the header and footer are separate files: each is saved if it changed.
       const parts = splitPatch(patch);
       let dropped = 0;
+      let sent = clone(ed.current);
       for (const target of ["page", "layout"] as const) {
         if (isEmptyPatch(parts[target])) continue;
         const res = await api.save(target === "page" ? page : LAYOUT, parts[target]);
         dropped += res.dropped.length;
-        // The server's version can include another editor's changes to other texts. Keep the
-        // other file's unsaved edits, in case saving it fails.
-        const saved = splitContent(ed.saved);
-        const current = splitContent(ed.current);
-        if (target === "page") {
-          ed.saved = mergeLayout(res.content, saved.layout);
-          ed.current = mergeLayout(res.content, current.layout);
-        } else {
-          ed.saved = mergeLayout(saved.page, res.content as LayoutContent);
-          ed.current = mergeLayout(current.page, res.content as LayoutContent);
-        }
+        // The server's version can include another editor's changes to other texts. On top come the
+        // edits made here since the save began, and the other file's, in case saving that one fails.
+        const withAnswer = (c: PageContent) => {
+          const { page, layout } = splitContent(c);
+          return target === "page" ? mergeLayout(res.content, layout) : mergeLayout(page, res.content as LayoutContent);
+        };
+        const now = withAnswer(sent);
+        ed.saved = withAnswer(ed.saved);
+        ed.current = rebase(page, now, sent, ed.current);
+        // Going back to a version without the other editor's changes would delete them.
+        if (othersChanged(page, sent, now)) undoStack.length = 0;
+        sent = now;
       }
-      ed.render();
+      ed.render(editedText());
       await ed.refreshStatus();
       if (dropped) toast("Draft saved, except your changes to a part of the page that another editor deleted in the meantime.", "info", 10000);
       else toast("Draft saved. It isn't live yet: click Publish when you're ready.");
@@ -279,7 +301,17 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
   }
 
   async function publish() {
-    if (ed.isDirty() && !(await save())) return;
+    if (publishing) return;
+    publishing = true;
+    try {
+      await askAndPublish();
+    } finally {
+      publishing = false;
+    }
+  }
+
+  async function askAndPublish() {
+    if ((saving || ed.isDirty()) && !(await save())) return;
     await ed.refreshStatus();
     if (!status?.hasDraft) return toast("There's nothing new to publish.", "info");
     const pages = status.pages.map((p) => DRAFT_NAMES[p] ?? p);
@@ -287,6 +319,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
       title: "Publish to the live website?",
       body: [
         h("p", {}, "These pages will change: ", h("strong", {}, pages.join(", ") || "photos only"), "."),
+        ...(businessUnsaved() ? ["Your changes to the business settings aren't saved yet, so they aren't in this. Open Business to save them first."] : []),
         "The live website updates about 1 to 2 minutes after you publish.",
       ],
       confirm: "Publish",
@@ -324,11 +357,15 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
     });
     if (!ok) return;
     try {
+      // A save on its way would start a new draft right after.
+      await saving;
       await api.discard();
       const fresh = splitContent(await loadContent(page));
       ed.replaceContent(fresh);
-      await ed.refreshStatus();
+      await Promise.all([ed.refreshStatus(), refreshServices()]);
+      forgetBusiness();
       closePanel();
+      api.settings().then((res) => previewSettings(res.settings), () => {}); // the live phone and email again
       toast("Unpublished changes discarded.");
     } catch (err) {
       ed.handleError(err);
@@ -336,7 +373,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
   }
 
   async function logout() {
-    if (ed.isDirty()) {
+    if (ed.isDirty() || businessUnsaved()) {
       const ok = await confirmDialog({
         title: "Log out without saving?",
         body: ["You have changes that aren't saved. They will be lost."],
@@ -352,7 +389,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
   }
 
   function sessionEnded() {
-    toast("You've been logged out. Log in again at /admin to keep editing; unsaved changes on this page will be lost.", "error", 15000);
+    toast("You've been logged out. Your changes are still on this page: log in again at /admin in another tab, then come back here and click Save draft.", "error", 15000);
   }
 
   // --- Keyboard, leaving the page ------------------------------------------------------------
@@ -368,12 +405,13 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
     }
   });
   window.addEventListener("beforeunload", (e) => {
-    if (!leaving && ed.isDirty()) e.preventDefault();
+    if (!leaving && (saving || ed.isDirty() || businessUnsaved())) e.preventDefault();
   });
 
   // The page's script doesn't know a contact form added since it ran: nothing is sent while editing.
   document.addEventListener("submit", (e) => { if ((e.target as Element).matches("form[data-mailto-form]")) e.preventDefault(); });
   settle(document);
+  ignoreStrayClicks();
   startText(ed);
   startImages(ed);
   startButtons(ed);
@@ -396,7 +434,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
 }
 
 const isTyping = (t: EventTarget | null) =>
-  t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA");
+  t instanceof HTMLElement && (t.isContentEditable || t.matches("textarea, input:not([type=checkbox], [type=radio])"));
 
 /** Put the content into the page: its added sections, its lists, every marked text, photo and button, and the tab title. */
 function render(ed: Editor, skip?: Element) {

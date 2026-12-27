@@ -104,7 +104,7 @@ export class FakeGitHub {
     }
     if ((m = /^\/compare\/(.+)\.\.\.(.+)$/.exec(path))) {
       const base = this.branches.get(m[1]);
-      const head = this.branches.get(m[2]);
+      const head = this.branches.get(m[2]) ?? m[2]; // a branch or a commit, like GitHub
       const mb = this.#mergeBase(base, head);
       const ancBase = this.#ancestors(base);
       const ahead = [...this.#ancestors(head)].filter((s) => !ancBase.has(s)).map((s) => this.commits.get(s))
@@ -118,7 +118,7 @@ export class FakeGitHub {
     }
     if (path === "/merges" && method === "POST") {
       const base = this.branches.get(body.base);
-      const head = this.branches.get(body.head);
+      const head = this.branches.get(body.head) ?? body.head;
       if (this.#ancestors(base).has(head)) return new Response(null, { status: 204 });
       const mb = this.commits.get(this.#mergeBase(base, head));
       const baseTree = this.commits.get(base).tree;

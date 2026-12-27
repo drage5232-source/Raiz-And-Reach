@@ -9,7 +9,7 @@ export { LAYOUT_PREFIX };
 export const LAYOUT = "layout";
 
 /** The header and footer's content file: a page's, without SEO. */
-export type LayoutContent = Omit<PageContent, "seo">;
+export type LayoutContent = Omit<PageContent, "seo" | "order" | "sections">;
 
 const isLayout = (key: string) => key.startsWith(LAYOUT_PREFIX);
 const prefixed = <T>(o: Record<string, T> = {}) => Object.fromEntries(Object.entries(o).map(([k, v]) => [LAYOUT_PREFIX + k, structuredClone(v)]));
@@ -20,10 +20,21 @@ const pick = <T>(o: Record<string, T> = {}, layout: boolean) =>
       .map(([k, v]) => [layout ? k.slice(LAYOUT_PREFIX.length) : k, structuredClone(v)]),
   );
 
-/** One content with the page's and the header and footer's text, photos and buttons. */
+/** `{ lists }`, or nothing when every list is as designed. */
+const someLists = <T>(lists: Record<string, T>) => (Object.keys(lists).length ? { lists } : {});
+
+/** The sections and lists of the page, or of the header and footer (under their own names again). */
+export function structureOf(c: PageContent, layout: boolean): Pick<PageContent, "order" | "sections" | "lists"> {
+  const lists = someLists(pick(c.lists, layout));
+  return layout ? lists : { ...(c.order && { order: c.order }), ...(c.sections && { sections: c.sections }), ...lists };
+}
+
+/** One content with the page's and the header and footer's text, photos, buttons and lists. */
 export function mergeLayout(page: PageContent, layout: LayoutContent): PageContent {
+  const { lists, ...rest } = structuredClone(page);
   return {
-    ...structuredClone(page),
+    ...rest,
+    ...someLists({ ...lists, ...prefixed(layout.lists) }),
     text: { ...structuredClone(page.text), ...prefixed(layout.text) },
     images: { ...structuredClone(page.images), ...prefixed(layout.images) },
     buttons: { ...structuredClone(page.buttons ?? {}), ...prefixed(layout.buttons) },
@@ -32,9 +43,10 @@ export function mergeLayout(page: PageContent, layout: LayoutContent): PageConte
 
 /** The two files again. */
 export function splitContent(c: PageContent): { page: PageContent; layout: LayoutContent } {
+  const { lists, ...rest } = structuredClone(c);
   return {
-    page: { ...structuredClone(c), text: pick(c.text, false), images: pick(c.images, false), buttons: pick(c.buttons, false) },
-    layout: { text: pick(c.text, true), images: pick(c.images, true), buttons: pick(c.buttons, true) },
+    page: { ...rest, ...someLists(pick(lists, false)), text: pick(c.text, false), images: pick(c.images, false), buttons: pick(c.buttons, false) },
+    layout: { ...someLists(pick(lists, true)), text: pick(c.text, true), images: pick(c.images, true), buttons: pick(c.buttons, true) },
   };
 }
 
@@ -46,7 +58,8 @@ export function splitPatch(patch: Patch): { page: Patch; layout: Patch } {
   const page: Patch = {};
   const layout: Patch = {};
   if (patch.seo) page.seo = patch.seo;
-  for (const part of ["text", "images", "buttons"] as const) {
+  if (patch.sections) page.sections = patch.sections;
+  for (const part of ["text", "images", "buttons", "lists"] as const) {
     const own = pick(patch[part] as Record<string, never>, false);
     const shared = pick(patch[part] as Record<string, never>, true);
     if (Object.keys(own).length) page[part] = own;

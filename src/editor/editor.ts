@@ -123,7 +123,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
       undoStack.length = 0;
       ed.render();
     },
-    isDirty: () => diff(ed.saved, ed.current).count > 0,
+    isDirty: () => diff(ed.saved, ed.current, page).count > 0,
     async refreshStatus() {
       try {
         status = await api.status();
@@ -176,7 +176,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
   root.append(bar);
 
   function updateBar() {
-    const { count } = diff(ed.saved, ed.current);
+    const { count } = diff(ed.saved, ed.current, page);
     undoBtn.disabled = undoStack.length === 0;
     saveBtn.disabled = count === 0;
     const draftPages = status?.hasDraft ? status.pages.map((p) => DRAFT_NAMES[p] ?? p) : [];
@@ -209,7 +209,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
   async function save(): Promise<boolean> {
     finishTextEditing();
     finishButtonEditing(true);
-    const { patch, count } = diff(ed.saved, ed.current);
+    const { patch, count } = diff(ed.saved, ed.current, page);
     if (!count) return true;
     for (const field of ["title", "description"] as const)
       for (const [l, v] of Object.entries(patch.seo?.[field] ?? {}))
@@ -240,9 +240,11 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
     try {
       // The page and the header and footer are separate files: each is saved if it changed.
       const parts = splitPatch(patch);
+      let dropped = 0;
       for (const target of ["page", "layout"] as const) {
         if (isEmptyPatch(parts[target])) continue;
         const res = await api.save(target === "page" ? page : LAYOUT, parts[target]);
+        dropped += res.dropped.length;
         // The server's version can include another editor's changes to other texts. Keep the
         // other file's unsaved edits, in case saving it fails.
         const saved = splitContent(ed.saved);
@@ -257,7 +259,8 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
       }
       ed.render();
       await ed.refreshStatus();
-      toast("Draft saved. It isn't live yet: click Publish when you're ready.");
+      if (dropped) toast("Draft saved, except your changes to a part of the page that another editor deleted in the meantime.", "info", 10000);
+      else toast("Draft saved. It isn't live yet: click Publish when you're ready.");
       return true;
     } catch (err) {
       ed.handleError(err);

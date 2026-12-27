@@ -42,7 +42,7 @@ export const api = {
   me: () => call<{ user: User | null }>("GET", "/api/session/").then((d) => d.user),
   logout: () => call("DELETE", "/api/session/"),
   content: (page: string) => call<{ content: PageContent; source: "draft" | "live" }>("GET", `/api/content/?page=${page}`),
-  save: (page: string, patch: Patch) => call<{ content: PageContent; saved: boolean }>("PUT", "/api/content/", { page, ...patch }),
+  save: (page: string, patch: Patch) => call<{ content: PageContent; saved: boolean; dropped: string[] }>("PUT", "/api/content/", { page, ...patch }),
   status: () => call<DraftStatus>("GET", "/api/draft/"),
   publish: () => call<{ published: DraftStatus }>("POST", "/api/draft/"),
   discard: () => call("DELETE", "/api/draft/"),

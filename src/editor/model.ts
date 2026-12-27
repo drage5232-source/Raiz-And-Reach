@@ -2,6 +2,9 @@
 import { textToHtml } from "../lib/text";
 import type { ContentButton, ContentImage, Localized, PageContentFile } from "../lib/content";
 import type { Lang } from "../lib/site";
+import { diffStructure, ownerOf } from "../../api/_lib/structure.js";
+import { LAYOUT_PREFIX } from "../lib/layout-key";
+import { LAYOUT, structureOf } from "./layout";
 
 export type { ContentButton, ContentImage, Localized, Lang };
 export type PageContent = PageContentFile;
@@ -29,7 +32,18 @@ export interface ImageChange {
 export const SEO_TEXT_FIELDS = ["title", "description", "share_title", "share_description", "focus"] as const;
 export type SeoTextField = (typeof SEO_TEXT_FIELDS)[number];
 
+/** Changes to the page's sections or to one list (see applyStructure in api/_lib/structure.js). */
+export interface SequenceChange {
+  add?: { id: string; [field: string]: unknown }[];
+  remove?: string[];
+  set?: Record<string, Record<string, unknown>>;
+  order?: string[];
+  moved?: boolean;
+}
+
 export interface Patch {
+  sections?: SequenceChange;
+  lists?: Record<string, SequenceChange>;
   seo?: Partial<Record<SeoTextField, Partial<Localized>>> & { share_image?: string; noindex?: boolean; custom_schema?: string; schema_override?: Partial<Localized> };
   text?: Record<string, Partial<Localized>>;
   images?: Record<string, ImageChange>;
@@ -44,10 +58,29 @@ function localizedDiff(a: Localized, b: Localized): Partial<Localized> | null {
   return Object.keys(out).length ? out : null;
 }
 
-/** What changed from `saved` to `current`, and how many separate edits that is. */
-export function diff(saved: PageContent, current: PageContent): { patch: Patch; count: number } {
+/** What changed on `page` from `saved` to `current`, and how many separate edits that is. A new
+ *  section or item counts as one, with everything in it. */
+export function diff(saved: PageContent, current: PageContent, page: string): { patch: Patch; count: number } {
   const patch: Patch = {};
   let count = 0;
+
+  // Sections and lists, of the page's file and of the header and footer's.
+  const structures = [false, true].map((layout) => {
+    const name = layout ? LAYOUT : page;
+    const d = diffStructure(name, structureOf(saved, layout), structureOf(current, layout));
+    if (d.patch.sections) patch.sections = d.patch.sections;
+    for (const [list, change] of Object.entries(d.patch.lists ?? {})) (patch.lists ??= {})[(layout ? LAYOUT_PREFIX : "") + list] = change as SequenceChange;
+    count += d.count;
+    return { name, now: d.now };
+  });
+  /** Keys to compare: all but those of sections and items that aren't on the page any more. */
+  const keysOf = (part: "text" | "images" | "buttons") =>
+    Object.keys(current[part] ?? {}).filter((key) => {
+      const layout = key.startsWith(LAYOUT_PREFIX);
+      const { name, now } = structures[layout ? 1 : 0];
+      const own = layout ? key.slice(LAYOUT_PREFIX.length) : key;
+      return now.keys[part].has(own) || !ownerOf(name, part, own);
+    });
   for (const field of SEO_TEXT_FIELDS) {
     const d = localizedDiff(saved.seo[field], current.seo[field]);
     if (d) {
@@ -72,16 +105,24 @@ export function diff(saved: PageContent, current: PageContent): { patch: Patch; 
     (patch.seo ??= {}).noindex = current.seo.noindex;
     count++;
   }
-  for (const key of Object.keys(current.text)) {
+  for (const key of keysOf("text")) {
+    if (!saved.text[key]) {
+      (patch.text ??= {})[key] = { ...current.text[key] };
+      continue;
+    }
     const d = localizedDiff(saved.text[key], current.text[key]);
     if (d) {
       (patch.text ??= {})[key] = d;
       count += Object.keys(d).length;
     }
   }
-  for (const key of Object.keys(current.images)) {
+  for (const key of keysOf("images")) {
     const a = saved.images[key];
     const b = current.images[key];
+    if (!a) {
+      (patch.images ??= {})[key] = { src: b.src, width: b.width, height: b.height, position: b.position ?? null, alt: { ...b.alt } };
+      continue;
+    }
     const change: ImageChange = {};
     if (a.src !== b.src || a.width !== b.width || a.height !== b.height) {
       Object.assign(change, { src: b.src, width: b.width, height: b.height, position: b.position ?? null });
@@ -97,10 +138,13 @@ export function diff(saved: PageContent, current: PageContent): { patch: Patch; 
     }
     if (Object.keys(change).length) (patch.images ??= {})[key] = change;
   }
-  for (const key of Object.keys(current.buttons ?? {})) {
+  for (const key of keysOf("buttons")) {
     const a = saved.buttons?.[key];
     const b = current.buttons[key];
-    if (!a) continue;
+    if (!a) {
+      (patch.buttons ??= {})[key] = { text: { ...b.text }, link: b.link };
+      continue;
+    }
     const change: { text?: Partial<Localized>; link?: string } = {};
     const text = localizedDiff(a.text, b.text);
     if (text) {

@@ -51,8 +51,25 @@ export interface PageSeo {
   schema_override?: Localized;
 }
 
+/** A section an editor added: its kind and options are defined in api/_lib/sections.js. */
+export interface AddedSection {
+  type: string;
+  options: Record<string, string | boolean>;
+  hidden: boolean;
+}
+/** One item of a list, such as a question or a price card, and the options it doesn't have by default. */
+export interface ListItem {
+  id: string;
+  [option: string]: string | boolean;
+}
+
 export interface PageContentFile {
   seo: PageSeo;
+  /** The page's sections in order, the added ones, and the items of its lists. Each is left out
+   *  while it's still as designed: read them with readStructure (api/_lib/structure.js). */
+  order?: string[];
+  sections?: Record<string, AddedSection>;
+  lists?: Record<string, ListItem[]>;
   text: Record<string, Localized>;
   images: Record<string, ContentImage>;
   buttons: Record<string, ContentButton>;
@@ -61,7 +78,7 @@ export interface PageContentFile {
 const CONTENT: Record<PageKey, PageContentFile> = { home, about, services, pricing, faqs, contact };
 
 /** The header and footer on every page (src/content/layout.json): text and logos, no SEO. */
-export type LayoutContentFile = Omit<PageContentFile, "seo">;
+export type LayoutContentFile = Omit<PageContentFile, "seo" | "order" | "sections">;
 const LAYOUT: LayoutContentFile = layout;
 
 /** Text and photos of a content file in one language. Missing entries fail the build instead of rendering blank. */

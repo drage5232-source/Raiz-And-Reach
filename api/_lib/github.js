@@ -123,10 +123,14 @@ export async function draftStatus() {
   };
 }
 
-/** Put the draft live: merge the draft branch into the live branch, then remove it. */
-export async function publishDraft(user) {
+/**
+ * Put the draft live: merge the draft branch into the live branch, then remove it.
+ * check: gets the draft's status first, and throws if it can't go live yet.
+ */
+export async function publishDraft(user, check) {
   const status = await draftStatus();
   if (!status.hasDraft) throw new HttpError(400, "There are no unpublished changes.");
+  await check?.(status);
   const names = [...new Set(status.commits.map((c) => c.author))].join(", ");
   try {
     await ghJson("POST", "/merges", {

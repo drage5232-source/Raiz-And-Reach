@@ -1,8 +1,10 @@
 // Page content files (src/content/pages/*.json) and the rules for changing them.
-// Editors can only change values that already exist: no new or removed keys, so a saved file
-// always matches what the page templates expect and the site keeps building.
+// Editors change values that already exist, and add or remove sections and list items of the kinds
+// in sections.js (structure.js keeps their texts, photos and buttons complete). Nothing else can be
+// added or removed, so a saved file always has what the pages need and the site keeps building.
 import { checkCustomSchema, SCHEMA_OVERRIDE_MAX } from "./custom-schema.js";
 import { HttpError } from "./http.js";
+import { applyStructure, changesStructure, ownerOf, readStructure, restoreStructure, unfinished } from "./structure.js";
 
 export const PAGES = {
   home: "Home",
@@ -43,6 +45,9 @@ export const serialize = (content) => JSON.stringify(content, null, 2) + "\n";
 
 // Limits are generous; the editor shows the SEO guidance (about 60 / 155 characters).
 const LIMITS = { text: 5000, title: 200, description: 500, alt: 300, button: 100, link: 500, focus: 100 };
+/** Bytes a page's file may grow to (GitHub's API reads files up to 1 MB). */
+const FILE_MAX = 500_000;
+const PATCH_FIELDS = ["seo", "text", "images", "buttons", "sections", "lists"];
 
 /** Page SEO fields: Google title and description (required), social share wording and the focus
  * phrase (optional: empty means "use the default"), share image, and "hide from Google". */
@@ -144,13 +149,33 @@ function applyButton(button, change, key) {
 /**
  * Apply an editor's changes to a page's content and describe them.
  * patch: { seo?: { title?, description?, share_title?, share_description?, focus?, share_image?, noindex?, custom_schema?, schema_override?: { en?, es? } }, text?: { key: { en?, es? } }, images?: { key: {...} },
- *          buttons?: { key: { text?: { en?, es? }, link? } } }
- * @returns {{ content: object, summary: string, changed: boolean }}
+ *          buttons?: { key: { text?: { en?, es? }, link? } },
+ *          sections?, lists? } (added, removed and moved sections and items: see applyStructure)
+ * page: which page (or "layout") it is; needed to change sections and lists.
+ * @returns {{ content: object, summary: string, changed: boolean, dropped: string[] }}
+ *   dropped: sections and items the change was for, but someone else deleted in the meantime
  */
-export function applyPatch(current, patch) {
-  const content = structuredClone(current);
-  const counts = { text: 0, images: 0, buttons: 0, seo: 0 };
+export function applyPatch(current, patch, page) {
   if (!patch || typeof patch !== "object") throw new HttpError(400, "Nothing to save.");
+  for (const field of Object.keys(patch)) if (!PATCH_FIELDS.includes(field)) throw new HttpError(400, `Unknown field "${field}".`);
+  if (changesStructure(patch) && !page) throw new HttpError(400, "Unknown page.");
+  // Sections and items first: the texts that come with a new one can only be filled in once it's there.
+  const structure = page ? applyStructure(page, current, patch) : null;
+  const content = structure?.content ?? structuredClone(current);
+  const now = page ? readStructure(page, content) : null;
+  const dropped = new Set(structure?.dropped);
+  const counts = { text: 0, images: 0, buttons: 0, seo: 0 };
+  /** Whether this change goes ahead: not when its section or item was deleted by someone else. */
+  const known = (part, key, label) => {
+    const owner = page ? ownerOf(page, part, key) : null;
+    if (Object.hasOwn(content[part] ?? {}, key)) {
+      if (!structure?.fresh.has(owner)) counts[part]++;
+      return true;
+    }
+    if (!owner || now.owners.has(owner)) throw new HttpError(400, `Unknown ${label} "${key}".`);
+    dropped.add(owner);
+    return false;
+  };
   if (patch.seo && !content.seo) throw new HttpError(400, "The header and footer have no SEO fields.");
 
   for (const [field, change] of Object.entries(patch.seo ?? {})) {
@@ -188,35 +213,68 @@ export function applyPatch(current, patch) {
     counts.seo++;
   }
   for (const [key, change] of Object.entries(patch.text ?? {})) {
-    if (!(key in content.text)) throw new HttpError(400, `Unknown text "${key}".`);
-    applyLocalized(content.text[key], change, LIMITS.text, `Text "${key}"`);
-    counts.text++;
+    if (!known("text", key, "text")) continue;
+    applyLocalized(content.text[key], change, LIMITS.text, `Text "${key}"`, { optional: now?.keys.text.get(key)?.field.optional });
   }
   for (const [key, change] of Object.entries(patch.images ?? {})) {
-    if (!(key in content.images)) throw new HttpError(400, `Unknown photo "${key}".`);
-    applyImage(content.images[key], change, key);
-    counts.images++;
+    if (known("images", key, "photo")) applyImage(content.images[key], change, key);
   }
   for (const [key, change] of Object.entries(patch.buttons ?? {})) {
-    if (!(key in (content.buttons ?? {}))) throw new HttpError(400, `Unknown button "${key}".`);
-    applyButton(content.buttons[key], change, key);
-    counts.buttons++;
+    if (known("buttons", key, "button")) applyButton(content.buttons[key], change, key);
   }
 
   const parts = [];
-  if (counts.text) parts.push(`${counts.text} text${counts.text > 1 ? "s" : ""}`);
-  if (counts.images) parts.push(`${counts.images} photo${counts.images > 1 ? "s" : ""}`);
-  if (counts.buttons) parts.push(`${counts.buttons} button${counts.buttons > 1 ? "s" : ""}`);
+  const say = (n, what, after = "") => n && parts.push(`${n} ${what}${n > 1 ? "s" : ""}${after}`);
+  if (structure) {
+    say(structure.counts.added, "section", " added");
+    say(structure.counts.removed, "section", " removed");
+    say(structure.counts.itemsAdded, "item", " added");
+    say(structure.counts.itemsRemoved, "item", " removed");
+    say(structure.counts.changed, "setting");
+    if (structure.counts.moved) parts.push("order");
+  }
+  say(counts.text, "text");
+  say(counts.images, "photo");
+  say(counts.buttons, "button");
   if (counts.seo) parts.push("SEO");
-  return { content, summary: parts.join(", "), changed: serialize(content) !== serialize(current) };
+  const file = serialize(content);
+  const changed = file !== serialize(current);
+  if (changed && new TextEncoder().encode(file).length > FILE_MAX) throw new HttpError(400, "This page is too long. Remove or shorten some sections.");
+  return { content, summary: parts.join(", "), changed, dropped: [...dropped] };
+}
+
+const PROBLEMS = {
+  starter: "still has starter text",
+  empty: "has an empty text",
+  photo: "needs a photo",
+  video: "needs a video",
+  missing: "is incomplete",
+};
+
+/**
+ * What an editor still has to finish before pages can go live.
+ * @param {{ page: string, content: object }[]} pages
+ * @returns {{ message: string, problems: object[] } | null}
+ */
+export function unfinishedPages(pages) {
+  const problems = pages.flatMap(({ page, content }) => unfinished(page, content).map((p) => ({ page, ...p })));
+  if (!problems.length) return null;
+  const lines = problems.map((p) => {
+    const lang = p.lang ? ` (${LANG_NAMES[p.lang]})` : "";
+    return `${contentName(p.page)}: “${p.name}” ${PROBLEMS[p.kind]}${lang}`;
+  });
+  const unique = [...new Set(lines)];
+  const more = unique.length > 4 ? `, and ${unique.length - 4} more` : "";
+  return { message: `Some new content isn't finished yet. ${unique.slice(0, 4).join("; ")}${more}.`, problems };
 }
 
 /**
- * Bring back an older version's values, keeping today's structure: keys the old version
- * doesn't have keep their current value, keys it has that no longer exist are ignored.
+ * Bring back an older version: its values, and (with `page`) its added sections, list items and
+ * their order. For everything else today's structure stays: keys the old version doesn't have
+ * keep their current value, keys it has that no longer exist are ignored.
  */
-export function restoreValues(current, old) {
-  const content = structuredClone(current);
+export function restoreValues(current, old, page) {
+  const content = page ? restoreStructure(page, current, old) : structuredClone(current);
   for (const field of Object.keys(content.seo ?? {})) if (old.seo?.[field] !== undefined) content.seo[field] = structuredClone(old.seo[field]);
   for (const key of Object.keys(content.text)) if (old.text?.[key]) content.text[key] = structuredClone(old.text[key]);
   for (const key of Object.keys(content.images)) if (old.images?.[key]) content.images[key] = structuredClone(old.images[key]);

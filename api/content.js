@@ -1,6 +1,7 @@
 // /api/content (editors only)
 //   GET ?page=home   the page's content, from the draft if there is one -> { page, content, source }
-//   PUT { page, seo?, text?, images? }   save changes to the draft      -> { page, content, saved }
+//   PUT { page, seo?, text?, images?, buttons?, sections?, lists? }   save changes to the draft
+//        -> { page, content, saved, dropped }   (dropped: see applyPatch)
 // page "layout" is the header and footer shown on every page (src/content/layout.json; no seo).
 import { requireEditor } from "./_lib/auth.js";
 import { applyPatch, checkPage, contentName, contentPath, LAYOUT, parseContent, serialize } from "./_lib/content.js";
@@ -35,13 +36,13 @@ export default route({
     await ensureDraftBranch();
     // Apply to the latest draft, so two editors changing different texts don't undo each other.
     const current = await load(page, draftBranch());
-    const { content, summary, changed } = applyPatch(current.content, patch);
-    if (!changed) return json({ page, content, saved: false });
+    const { content, summary, changed, dropped } = applyPatch(current.content, patch, page);
+    if (!changed) return json({ page, content, saved: false, dropped });
     await putFile(contentPath(page), serialize(content), {
       message: `Edit ${contentName(page)}: ${summary}`,
       sha: current.sha,
       author: user,
     });
-    return json({ page, content, saved: true });
+    return json({ page, content, saved: true, dropped });
   },
 });

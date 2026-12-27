@@ -13,7 +13,7 @@ function target(rawPage) {
   if (rawPage === "site") return { page: "site", path: SETTINGS_PATH, name: SETTINGS_NAME, parse: parseSettings, restore: restoreSettings };
   const page = checkPage(rawPage);
   const parse = (text, where) => parseContent(text, where, { seo: page !== LAYOUT });
-  return { page, path: contentPath(page), name: contentName(page), parse, restore: restoreValues };
+  return { page, path: contentPath(page), name: contentName(page), parse, restore: (now, old) => restoreValues(now, old, page) };
 }
 
 export default route({

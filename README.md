@@ -111,6 +111,14 @@ To change a password or remove someone, edit `EDITORS` and redeploy. Removing an
 
 `npm test` runs the backend against a fake GitHub (`tests/`).
 
+`npm run compare` shows whether a code change altered any page: it builds the site from `main` and from your files, with the same content, and compares them. Add `-- --css-ok` when a style change is intended.
+
+### Sections and list items
+
+What editors can add is defined in one place, `api/_lib/sections.js`: the section types, the lists inside sections, their options, limits and starter texts. `api/_lib/structure.js` reads and changes it, for the API and the editor alike. In a page's content file it is stored as `order`, `sections` and `lists`, each left out while it is still as designed; the texts, photos and buttons stay where all the others are, under the section's or item's id. Publishing is refused while something added still has starter text or a placeholder photo.
+
+The buttons for it in the editor, and the pages showing added parts, are still being built (branch `section-builder`).
+
 ### Guide for editors
 
 `docs/editor-guide/guide.html` is the guide for editors, with screenshots in `img/` taken from the local editor below. Open it in a browser to read it; to make a PDF, print it from Chrome (Letter, "Background graphics" on).

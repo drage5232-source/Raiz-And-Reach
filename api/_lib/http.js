@@ -1,10 +1,11 @@
 // Small helpers shared by the editor's API functions (api/*.js). Files in api/_lib are not routes.
 
 export class HttpError extends Error {
-  /** @param {number} status @param {string} message */
-  constructor(status, message) {
+  /** @param {number} status @param {string} message @param {object} [details] more fields for the answer */
+  constructor(status, message, details) {
     super(message);
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -27,7 +28,7 @@ export function route(handlers) {
         if (request.method !== "GET") checkSameOrigin(request);
         return await handler(request);
       } catch (err) {
-        if (err instanceof HttpError) return json({ error: err.message }, err.status);
+        if (err instanceof HttpError) return json({ ...err.details, error: err.message }, err.status);
         console.error(err);
         return json({ error: "Something went wrong on the server. Please try again." }, 500);
       }
@@ -65,7 +66,8 @@ export async function readBytes(request, maxBytes) {
   return body;
 }
 
-const tooLarge = (maxBytes) => `That is too large (limit ${Math.round(maxBytes / 1_000_000)} MB).`;
+const tooLarge = (maxBytes) =>
+  `That is too large (limit ${maxBytes < 1_000_000 ? `${Math.round(maxBytes / 1000)} KB` : `${Math.round(maxBytes / 1_000_000)} MB`}).`;
 
 /** A required environment setting. */
 export function env(name) {

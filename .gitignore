@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .astro/
+.page-baseline/
 .vercel/
 .env*
 __pycache__/

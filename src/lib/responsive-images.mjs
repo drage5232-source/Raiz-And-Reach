@@ -32,11 +32,42 @@ export function srcsetFor(src, width) {
   return widths.map((w) => `${variantPath(src, w)} ${w}w`).join(", ");
 }
 
-/** Astro integration: write the copies into the built site (dist/) after the pages are built. */
+const resized = (sharp, file, w) => sharp(file).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: WEBP_QUALITY });
+
+/** The photo a copy is made from ("/assets/img/_w/photos/x-800.webp" -> name "photos/x", width 800), or null. */
+export function variantSource(url) {
+  const m = /^\/assets\/img\/_w\/((?:photos|uploads)\/[\w\-./]+)-(\d{1,4})\.webp$/.exec(url);
+  return m && !url.includes("..") ? { name: m[1], width: Number(m[2]) } : null;
+}
+
+/**
+ * Astro integration: write the copies into the built site (dist/) after the pages are built.
+ * `npm run dev` has no built site, so there each copy is made when the page asks for it.
+ */
 export function responsiveImages() {
   return {
     name: "responsive-images",
     hooks: {
+      "astro:server:setup": ({ server }) => {
+        server.middlewares.use(async (req, res, next) => {
+          try {
+            const wanted = variantSource((req.url ?? "").split("?")[0]);
+            if (!wanted) return next();
+            const fs = await import("node:fs/promises");
+            const path = await import("node:path");
+            const photo = path.join(server.config.publicDir, "assets", "img", ...wanted.name.split("/"));
+            const names = await fs.readdir(path.dirname(photo)).catch(() => []);
+            const file = names.find((f) => path.parse(f).name === path.basename(photo) && /\.(jpe?g|png|webp)$/i.test(f));
+            if (!file) return next();
+            const { default: sharp } = await import("sharp");
+            const image = await resized(sharp, path.join(path.dirname(photo), file), wanted.width).toBuffer();
+            res.setHeader("Content-Type", "image/webp");
+            res.end(image);
+          } catch (err) {
+            next(err);
+          }
+        });
+      },
       "astro:build:done": async ({ dir, logger }) => {
         const { default: sharp } = await import("sharp");
         const fs = await import("node:fs/promises");
@@ -59,7 +90,7 @@ export function responsiveImages() {
             for (const w of widths) {
               const target = path.join(out, ...variantPath(src, w).split("/").filter(Boolean));
               await fs.mkdir(path.dirname(target), { recursive: true });
-              await sharp(file).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: WEBP_QUALITY }).toFile(target);
+              await resized(sharp, file, w).toFile(target);
               made++;
             }
           }

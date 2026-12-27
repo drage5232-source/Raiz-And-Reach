@@ -1,0 +1,15 @@
+---
+// A page's sections in order: its own, which the page passes in (one slot per section, named as in
+// PAGE_STRUCTURE in api/_lib/sections.js), and between them the ones added at /admin.
+import type { Content } from "../lib/pieces";
+import { drawSection } from "../lib/sections/render";
+
+interface Props {
+  c: Content;
+}
+const { c } = Astro.props;
+const sections: string[] = [];
+// One after the other, so numbered ids in icons come out the same every time.
+for (const id of c.order) sections.push(Astro.slots.has(id) ? await Astro.slots.render(id) : drawSection(c, id));
+---
+<Fragment set:html={sections.join("\n")} />

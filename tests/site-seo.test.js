@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { tokenToSite } from "../api/_lib/custom-schema.js";
+import { readStructure } from "../api/_lib/structure.js";
 
 const DIST = new URL("../dist/", import.meta.url);
 const built = existsSync(new URL("index.html", DIST));
@@ -68,12 +69,16 @@ describe("site SEO output", { skip: !built && "no build in dist/" }, () => {
 
   test("page-specific nodes are filled from the content", () => {
     const graph = (page) => JSON.parse([...read(page).matchAll(SCRIPT)][0][1])["@graph"];
+    // Editors can add and remove items, so what's expected comes from the content files.
+    const content = (key) => JSON.parse(readFileSync(new URL(`../src/content/pages/${key}.json`, import.meta.url), "utf8"));
+    const items = (key, list) => readStructure(key, content(key)).lists.get(list).items;
     const faq = graph("faqs/index.html").find((n) => n["@type"] === "FAQPage");
-    assert.equal(faq.mainEntity.length, 7);
+    assert.equal(faq.mainEntity.length, items("faqs", "faqs").length);
+    assert.equal(faq.mainEntity.length, read("faqs/index.html").match(/class="faq-item[ "]/g).length, "as many as the page shows");
     for (const q of faq.mainEntity) assert.ok(q.name && q.acceptedAnswer.text && !q.acceptedAnswer.text.includes("**"));
-    assert.equal(graph("services/index.html").filter((n) => n["@type"] === "Service").length, 6);
+    assert.equal(graph("services/index.html").filter((n) => n["@type"] === "Service").length, items("services", "services").length);
     const prices = graph("pricing/index.html").find((n) => n["@id"]?.endsWith("#webpage")).mainEntity.itemListElement;
-    assert.deepEqual(prices.map((o) => o.priceSpecification.minPrice), [125, 250, 450]);
+    assert.deepEqual(prices.map((o) => o.priceSpecification.minPrice), items("pricing", "plans").map(({ id }) => Number(content("pricing").text[`${id}.price`].en.replace(/[^0-9.]/g, ""))));
     assert.equal(graph("es/about/index.html").find((n) => n["@type"] === "AboutPage").inLanguage, "es");
   });
 

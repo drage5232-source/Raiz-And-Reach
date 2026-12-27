@@ -1,9 +1,8 @@
 ---
-// A page photo from the page's content file (file, size, crop position, alt text).
-// data-edit-image marks it for the site editor. Photos get a srcset of smaller WebP copies
-// (src/lib/responsive-images.mjs); `sizes` says how wide the photo shows, so the browser picks one.
-import type { Pieces } from "../lib/content";
-import { srcsetFor } from "../lib/responsive-images.mjs";
+// A page photo from the page's content file (file, size, crop position, alt text), marked for the
+// site editor. Drawn by drawImage in src/lib/html.ts, which the editor uses too.
+import { drawImage } from "../lib/html";
+import type { Pieces } from "../lib/pieces";
 
 interface Props {
   c: Pieces;
@@ -13,19 +12,6 @@ interface Props {
   sizes?: string;
   [attr: string]: unknown;
 }
-const { c, k, sizes = "(max-width: 960px) 100vw, 50vw", ...rest } = Astro.props;
-const attrs = Object.fromEntries(Object.entries(rest).map(([name, value]) => [name, value === true ? "" : value]));
-const img = c.image(k);
-const srcset = srcsetFor(img.src, img.width);
+const { c, k, ...rest } = Astro.props;
 ---
-<img
-  src={img.src}
-  alt={img.alt}
-  width={img.width}
-  height={img.height}
-  srcset={srcset}
-  sizes={srcset ? sizes : undefined}
-  style={img.position ? `object-position:${img.position}` : undefined}
-  data-edit-image={c.prefix + k}
-  {...attrs}
-/>
+<Fragment set:html={drawImage(c, k, rest)} />

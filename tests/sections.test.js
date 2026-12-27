@@ -3,8 +3,8 @@
 // publishing, and the change the editor sends.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
 import { beforeEach, describe, test } from "node:test";
+import "./ts-hooks.js";
 import { FakeGitHub } from "./fake-github.js";
 import { createSession, hashPassword } from "../api/_lib/auth.js";
 import { applyPatch, contentPath, restoreValues, serialize } from "../api/_lib/content.js";
@@ -14,13 +14,6 @@ import contentApi from "../api/content.js";
 import draftApi from "../api/draft.js";
 import historyApi from "../api/history.js";
 
-// The editor's own files import each other without ".ts", which Vite fills in and Node doesn't.
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier.startsWith(".") && context.parentURL?.endsWith(".ts") && !/\.\w+$/.test(specifier)) return next(`${specifier}.ts`, context);
-    return next(specifier, context);
-  },
-});
 const { diff } = await import("../src/editor/model.ts");
 const { mergeLayout, splitContent, splitPatch } = await import("../src/editor/layout.ts");
 const { icon } = await import("../src/lib/icons.ts");

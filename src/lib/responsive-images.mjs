@@ -1,36 +1,14 @@
 // Smaller copies of the page photos, so phones don't download 1600px photos for a 400px space.
 //
 // At build time (astro.config.mjs) every photo in public/assets/img/photos and .../uploads that is
-// wider than the smallest size gets WebP copies at the widths below that are narrower than it, plus
-// one at its own width:   /assets/img/photos/x.jpg -> /assets/img/_w/photos/x-800.webp
-// Img.astro lists the same copies in srcset, from the width in the content file; the original
-// stays as src for anything that can't use them. Plain JavaScript: astro.config.mjs imports it too.
+// wider than the smallest size gets WebP copies at the sizes in src/lib/photo-sizes.mjs that are
+// narrower than it, plus one at its own width. The pages list the same copies in srcset; the
+// original stays as src for anything that can't use them.
+import { variantPath, widthsFor } from "./photo-sizes.mjs";
 
-export const WIDTHS = [320, 480, 640, 800, 1200, 1600, 2400];
 export const WEBP_QUALITY = 78;
 /** Folders (under public/assets/img) whose photos get smaller copies. */
 export const FOLDERS = ["photos", "uploads"];
-const SOURCE = /^\/assets\/img\/((?:photos|uploads)\/[\w\-./]+)\.(jpe?g|png|webp)$/i;
-
-/** The widths made for a photo this wide (always including its own width), or [] for none. */
-export function widthsFor(width) {
-  if (!Number.isInteger(width) || width <= WIDTHS[0]) return [];
-  return [...WIDTHS.filter((w) => w < width), width];
-}
-
-/** Address of the copy of `src` at width `w`, or null when `src` isn't a photo that gets copies. */
-export function variantPath(src, w) {
-  const m = SOURCE.exec(src);
-  if (!m || src.includes("..")) return null;
-  return `/assets/img/_w/${m[1]}-${w}.webp`;
-}
-
-/** srcset for a photo, or undefined when it has no smaller copies. */
-export function srcsetFor(src, width) {
-  const widths = widthsFor(width);
-  if (!widths.length || !variantPath(src, widths[0])) return undefined;
-  return widths.map((w) => `${variantPath(src, w)} ${w}w`).join(", ");
-}
 
 const resized = (sharp, file, w) => sharp(file).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: WEBP_QUALITY });
 

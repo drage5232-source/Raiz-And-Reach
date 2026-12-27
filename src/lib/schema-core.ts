@@ -6,7 +6,8 @@
 // Shared nodes keep the same @id in both languages (the business, Erika, the website); each page adds its
 // own page node, breadcrumbs, and what the page is about (services, plans, questions).
 import type { PageContentFile } from "./content";
-import { IMG, SERVICE_MENU, STRINGS, url, type Lang, type PageKey, type SiteSettings } from "./site";
+import { readPage } from "./pieces";
+import { IMG, STRINGS, url, type Lang, type PageKey, type SiteSettings } from "./site";
 
 export type Node = Record<string, unknown>;
 
@@ -46,33 +47,13 @@ const plain = (s: string) => s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\s+/g, "
 /** "**Who it's for:** Solo operators..." -> "Solo operators..." */
 const afterLabel = (s: string) => plain(s.replace(/^\*\*[^*]+\*\*\s*/, ""));
 
-/** One page's content in one language, the way the schema reads it. Missing entries throw. */
-function reader(src: SchemaSource, page: PageKey, lang: Lang) {
-  const data = src.pages[page];
-  const pick = (value: Partial<Record<Lang, string>> | undefined, where: string) => {
-    const s = value?.[lang];
-    if (s === undefined) throw new Error(`Missing ${lang} content for ${page}: ${where}`);
-    return s;
-  };
-  return {
-    title: pick(data.seo.title, "seo.title"),
-    description: pick(data.seo.description, "seo.description"),
-    text: (key: string) => pick(data.text[key], `text "${key}"`),
-    image(key: string) {
-      const img = data.images[key];
-      if (!img) throw new Error(`Missing image for ${page}: "${key}"`);
-      return { ...img, alt: pick(img.alt, `image "${key}" alt`) };
-    },
-  };
-}
-
 export function buildPageSchema(src: SchemaSource, page: PageKey, lang: Lang, site: URL | string): Node {
   // Business details come from Business settings (src/content/site.json).
   const SETTINGS = src.settings;
   const NAME = SETTINGS.name;
   const ALT_NAMES = SETTINGS.alternate_names;
   const SAME_AS = Object.values(SETTINGS.social).filter(Boolean);
-  const pageContent = (p: PageKey, l: Lang) => reader(src, p, l);
+  const pageContent = (p: PageKey, l: Lang) => readPage(src.pages[p], p, l);
   const base = new URL(site);
   const abs = (path: string) => new URL(path, base).href;
   const root = abs("/");
@@ -169,26 +150,25 @@ export function buildPageSchema(src: SchemaSource, page: PageKey, lang: Lang, si
   }
 
   const services = pageContent("services", lang);
-  const serviceNodes = SERVICE_MENU.map((s, i) => {
-    const n = i + 1;
+  const serviceNodes = services.list("services").map(({ id, builtin }) => {
+    const anchor = builtin?.anchor ?? id;
     return {
       "@type": "Service",
-      "@id": `${abs(url("en", "services"))}#${s.anchor}`,
-      name: plain(services.text(`service${n}.title`)),
-      description: plain(services.text(`service${n}.text`)),
-      audience: { "@type": "Audience", audienceType: afterLabel(services.text(`service${n}.who`)) },
-      url: abs(url(lang, "services", s.anchor)),
+      "@id": `${abs(url("en", "services"))}#${anchor}`,
+      name: plain(services.text(`${id}.title`)),
+      description: plain(services.text(`${id}.text`)),
+      audience: { "@type": "Audience", audienceType: afterLabel(services.text(`${id}.who`)) },
+      url: abs(url(lang, "services", anchor)),
       provider: { "@id": ids.org },
       areaServed: organization.areaServed,
     } as Node;
   });
 
   if (page === "home") {
-    // The six service cards, as the business's catalog of services.
-    const cards = [1, 2, 3, 4, 5, 6].map((n) => {
-      let name = c.text(`card${n}.title`);
-      try { name += ` ${c.text(`card${n}.title_accent`)}`; } catch { /* one-part title */ }
-      return { "@type": "Offer", itemOffered: { "@type": "Service", name: plain(name), description: plain(c.text(`card${n}.text`)), provider: { "@id": ids.org } } };
+    // The service cards, as the business's catalog of services.
+    const cards = c.list("cards").map(({ id, builtin }) => {
+      const parts = ["title", ...(builtin?.also ?? [])].map((part) => c.text(`${id}.${part}`));
+      return { "@type": "Offer", itemOffered: { "@type": "Service", name: plain(parts.join(" ")), description: plain(c.text(`${id}.text`)), provider: { "@id": ids.org } } };
     });
     organization.hasOfferCatalog = {
       "@type": "OfferCatalog",
@@ -209,13 +189,13 @@ export function buildPageSchema(src: SchemaSource, page: PageKey, lang: Lang, si
   }
 
   if (page === "pricing") {
-    const offers = [1, 2, 3].flatMap((n) => {
-      const price = Number(c.text(`plan${n}.price`).replace(/[^0-9.]/g, ""));
+    const offers = c.list("plans").flatMap(({ id }) => {
+      const price = Number(c.text(`${id}.price`).replace(/[^0-9.]/g, ""));
       if (!Number.isFinite(price) || price <= 0) return [];
       return [{
         "@type": "Offer",
-        name: plain(c.text(`plan${n}.name`)),
-        description: plain(c.text(`plan${n}.text`)),
+        name: plain(c.text(`${id}.name`)),
+        description: plain(c.text(`${id}.text`)),
         url: pageUrl,
         priceCurrency: "USD",
         priceSpecification: { "@type": "PriceSpecification", minPrice: price, priceCurrency: "USD" },
@@ -226,10 +206,10 @@ export function buildPageSchema(src: SchemaSource, page: PageKey, lang: Lang, si
   }
 
   if (page === "faqs") {
-    // FAQ 3's answer is three paragraphs (one per tier); the rest are one.
-    webpage.mainEntity = [1, 2, 3, 4, 5, 6, 7].map((n) => {
-      const answer = n === 3 ? [1, 2, 3].map((i) => plain(c.text(`faq3.answer_${i}`))).join(" ") : plain(c.text(`faq${n}.answer`));
-      return { "@type": "Question", name: plain(c.text(`faq${n}.question`)), acceptedAnswer: { "@type": "Answer", text: answer } };
+    // An answer of several paragraphs is one text here.
+    webpage.mainEntity = c.list("faqs").map(({ id }) => {
+      const answer = c.list(`${id}.paragraphs`).map((p) => plain(c.text(p.id))).join(" ");
+      return { "@type": "Question", name: plain(c.text(`${id}.question`)), acceptedAnswer: { "@type": "Answer", text: answer } };
     });
   }
 

@@ -1,47 +1,33 @@
 ---
 // Pricing page, both languages. Text and SEO fields: src/content/pages/pricing.json.
 import BaseLayout from "../layouts/BaseLayout.astro";
-import Button from "../components/Button.astro";
-import Icon from "../components/Icon.astro";
+import ContactSection from "../components/ContactSection.astro";
 import Orbit from "../components/Orbit.astro";
+import PageSections from "../components/PageSections.astro";
 import Text from "../components/Text.astro";
 import { pageContent } from "../lib/content";
-import { type Lang } from "../lib/site";
+import { drawList } from "../lib/sections/render";
+import type { Lang } from "../lib/site";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 const c = pageContent("pricing", lang);
-const plans = [
-  { n: 1, id: "nano", button: "btn--light" },
-  { n: 2, id: "micro", button: "btn--gold", featured: true, d: ".1s" },
-  { n: 3, id: "small", button: "btn--light", d: ".2s" },
-];
 ---
-<BaseLayout lang={lang} page="pricing" title={c.title} description={c.description} contact cta="soon">
-  <section class="hero">
-    <Orbit name="wide" />
-    <div class="container hero__inner">
-      <Text c={c} k="hero.eyebrow" class="eyebrow" data-reveal />
-      <h1 class="display display--sm" data-reveal style="--d:.08s"><Text c={c} k="hero.title" /> <Text c={c} k="hero.title_accent" class="serif" /></h1>
-      <Text c={c} k="hero.text" as="p" class="hero__lead" data-reveal style="--d:.16s" />
+<BaseLayout lang={lang} page="pricing" title={c.title} description={c.description} cta="soon">
+  <PageSections c={c}>
+    <section slot="hero" class="hero">
+      <Orbit name="wide" />
+      <div class="container hero__inner">
+        <Text c={c} k="hero.eyebrow" class="eyebrow" data-reveal />
+        <h1 class="display display--sm" data-reveal style="--d:.08s"><Text c={c} k="hero.title" /> <Text c={c} k="hero.title_accent" class="serif" /></h1>
+        <Text c={c} k="hero.text" as="p" class="hero__lead" data-reveal style="--d:.16s" />
 
-      <div class="pricing">
-        {plans.map((p) => (
-          <article class={p.featured ? "card price-card price-card--featured" : "card price-card"} id={p.id} data-reveal style={p.d ? `--d:${p.d}` : undefined}>
-            <Text c={c} k={`plan${p.n}.name`} as="h2" class="price-card__name" />
-            <Text c={c} k={`plan${p.n}.from`} as="div" class="price-card__from" />
-            <div class="price-card__price"><sup>$</sup><Text c={c} k={`plan${p.n}.price`} /></div>
-            <Text c={c} k={`plan${p.n}.text`} as="p" class="price-card__desc" />
-            <div class="price-card__incl">
-              <Text c={c} k={`plan${p.n}.includes_title`} as="div" class="price-card__incl-title" />
-              <ul>{[1, 2, 3, 4].map((i) => <li><Icon name="check" /><Text c={c} k={`plan${p.n}.item_${i}`} /></li>)}</ul>
-            </div>
-            <Button c={c} k={`plan${p.n}.button`} class={`btn ${p.button} btn--block`} />
-          </article>
-        ))}
+        <div class="pricing" set:html={drawList(c, "plans")} />
       </div>
-    </div>
-  </section>
+    </section>
+
+    <ContactSection slot="contact" lang={lang} />
+  </PageSections>
 </BaseLayout>

@@ -2,82 +2,61 @@
 // Services page, both languages. Text, photos and SEO fields: src/content/pages/services.json.
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Button from "../components/Button.astro";
-import Icon from "../components/Icon.astro";
+import ContactSection from "../components/ContactSection.astro";
 import Img from "../components/Img.astro";
 import Orbit from "../components/Orbit.astro";
+import PageSections from "../components/PageSections.astro";
 import Text from "../components/Text.astro";
 import { pageContent } from "../lib/content";
-import { SERVICE_MENU, type Lang } from "../lib/site";
+import { drawList } from "../lib/sections/render";
+import type { Lang } from "../lib/site";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 const c = pageContent("services", lang);
-// Same order, anchors and icons as the Services dropdown; every other tile is gold.
-const services = SERVICE_MENU.map((s, i) => ({ ...s, n: i + 1, gold: i % 2 === 1 }));
-const steps = [
-  { n: 1, icon: "form" },
-  { n: 2, icon: "phone", d: ".1s" },
-  { n: 3, icon: "steps", d: ".2s" },
-];
 ---
-<BaseLayout lang={lang} page="services" title={c.title} description={c.description} contact cta="soon">
-  <section class="hero">
-    <Orbit name="wide" />
-    <div class="container hero__inner">
-      <Text c={c} k="hero.eyebrow" class="eyebrow" data-reveal />
-      <h1 class="display" data-reveal style="--d:.08s"><Text c={c} k="hero.title" /> <Text c={c} k="hero.title_accent" class="serif" /></h1>
-      <Text c={c} k="hero.text" as="p" class="hero__lead" data-reveal style="--d:.16s" />
-      <div class="banner" data-reveal style="--d:.24s"><Img c={c} k="hero.banner" sizes="(max-width: 1200px) 100vw, 1152px" /></div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <div class="specialties">
-        <div class="specialties__intro" data-reveal>
-          <h2 class="h2"><Text c={c} k="specialties.title" class="serif" /></h2>
-          <Text c={c} k="specialties.text" as="p" />
-          <Button c={c} k="specialties.button" class="btn btn--dark" />
-        </div>
-
-        <div class="service-list">
-          {services.map((s) => (
-            <article class="card service-item" id={s.anchor} data-reveal>
-              <span class={s.gold ? "icon-tile icon-tile--gold" : "icon-tile"}><Icon name={s.icon} /></span>
-              <div>
-                <Text c={c} k={`service${s.n}.title`} as="h3" class="h3" />
-                <Text c={c} k={`service${s.n}.text`} as="p" />
-                <Text c={c} k={`service${s.n}.who`} as="div" class="service-item__who" />
-              </div>
-            </article>
-          ))}
-        </div>
+<BaseLayout lang={lang} page="services" title={c.title} description={c.description} cta="soon">
+  <PageSections c={c}>
+    <section slot="hero" class="hero">
+      <Orbit name="wide" />
+      <div class="container hero__inner">
+        <Text c={c} k="hero.eyebrow" class="eyebrow" data-reveal />
+        <h1 class="display" data-reveal style="--d:.08s"><Text c={c} k="hero.title" /> <Text c={c} k="hero.title_accent" class="serif" /></h1>
+        <Text c={c} k="hero.text" as="p" class="hero__lead" data-reveal style="--d:.16s" />
+        <div class="banner" data-reveal style="--d:.24s"><Img c={c} k="hero.banner" sizes="(max-width: 1200px) 100vw, 1152px" /></div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="section section--tight">
-    <div class="container">
-      <div class="panel-dark on-dark">
-        <div class="section-head section-head--center" data-reveal>
-          <div class="section-head__title">
-            <Text c={c} k="process.eyebrow" class="eyebrow" />
-            <h2 class="h2"><Text c={c} k="process.title" /> <Text c={c} k="process.title_accent" class="serif" /></h2>
+    <section slot="specialties" class="section">
+      <div class="container">
+        <div class="specialties">
+          <div class="specialties__intro" data-reveal>
+            <h2 class="h2"><Text c={c} k="specialties.title" class="serif" /></h2>
+            <Text c={c} k="specialties.text" as="p" />
+            <Button c={c} k="specialties.button" class="btn btn--dark" />
           </div>
-        </div>
-        <div class="steps">
-          {steps.map((s) => (
-            <article class="step" data-reveal style={s.d ? `--d:${s.d}` : undefined}>
-              <div class="step__icon"><Icon name={s.icon} /></div>
-              <Text c={c} k={`step${s.n}.label`} as="div" class="step__num" />
-              <Text c={c} k={`step${s.n}.title`} as="h3" class="h3" />
-              <Text c={c} k={`step${s.n}.text`} as="p" />
-            </article>
-          ))}
+
+          <div class="service-list" set:html={drawList(c, "services")} />
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section slot="process" class="section section--tight">
+      <div class="container">
+        <div class="panel-dark on-dark">
+          <div class="section-head section-head--center" data-reveal>
+            <div class="section-head__title">
+              <Text c={c} k="process.eyebrow" class="eyebrow" />
+              <h2 class="h2"><Text c={c} k="process.title" /> <Text c={c} k="process.title_accent" class="serif" /></h2>
+            </div>
+          </div>
+          <div class="steps" set:html={drawList(c, "steps")} />
+        </div>
+      </div>
+    </section>
+
+    <ContactSection slot="contact" lang={lang} />
+  </PageSections>
 </BaseLayout>

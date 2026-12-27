@@ -68,7 +68,8 @@ export function url(lang: Lang, page: PageKey, hash = ""): string {
   return base + (hash ? `#${hash}` : "");
 }
 
-// Services dropdown: anchor on the Services page + icon. The menu shows the labels from
+// Services dropdown: anchor on the Services page + icon, the same as the designed services in
+// api/_lib/sections.js (which the Services page itself is built from). The menu shows the labels from
 // src/content/layout.json; STRINGS.services_menu names them in the editor's link list.
 export const SERVICE_MENU = [
   {

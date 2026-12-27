@@ -6,8 +6,10 @@ import Button from "../components/Button.astro";
 import HoneyBookForm from "../components/HoneyBookForm.astro";
 import Icon from "../components/Icon.astro";
 import Img from "../components/Img.astro";
+import PageSections from "../components/PageSections.astro";
 import Text from "../components/Text.astro";
 import { pageContent } from "../lib/content";
+import { drawList } from "../lib/sections/render";
 import { EMAIL, PHONE, PHONE_HREF, type Lang } from "../lib/site";
 
 interface Props {
@@ -17,44 +19,46 @@ const { lang } = Astro.props;
 const c = pageContent("contact", lang);
 ---
 <BaseLayout lang={lang} page="contact" title={c.title} description={c.description} cta="soon">
-  <section class="page-hero">
-    <div class="container">
-      <div class="page-hero__grid" style="align-items:start">
-        <div class="page-hero__copy">
-          <h1 class="display" data-reveal><Text c={c} k="hero.title" /> <Text c={c} k="hero.title_accent" class="serif" /></h1>
-          <div class="detail-cards">
-            <div class="card detail" data-reveal style="--d:.08s">
-              <span class="icon-tile icon-tile--gold"><Icon name="pin" /></span>
-              <div><Text c={c} k="address.label" as="div" class="detail__label" /><Text c={c} k="address.value" as="div" class="detail__value" /></div>
-            </div>
-            <div class="card detail" data-reveal style="--d:.16s">
-              <span class="icon-tile"><Icon name="phone" /></span>
-              <div><Text c={c} k="phone.label" as="div" class="detail__label" /><div class="detail__value"><a href={PHONE_HREF} data-setting="phone">{PHONE}</a><br><a href={`mailto:${EMAIL}`} data-setting="email">{EMAIL}</a></div></div>
-            </div>
-            <div class="card detail" data-reveal style="--d:.24s">
-              <span class="icon-tile icon-tile--gold"><Icon name="clock" /></span>
-              <div><Text c={c} k="hours.label" as="div" class="detail__label" /><div class="detail__value hours"><Text c={c} k="hours.line_1" /><Text c={c} k="hours.line_2" /><Text c={c} k="hours.line_3" /></div></div>
+  <PageSections c={c}>
+    <section slot="hero" class="page-hero">
+      <div class="container">
+        <div class="page-hero__grid" style="align-items:start">
+          <div class="page-hero__copy">
+            <h1 class="display" data-reveal><Text c={c} k="hero.title" /> <Text c={c} k="hero.title_accent" class="serif" /></h1>
+            <div class="detail-cards">
+              <div class="card detail" data-reveal style="--d:.08s">
+                <span class="icon-tile icon-tile--gold"><Icon name="pin" /></span>
+                <div><Text c={c} k="address.label" as="div" class="detail__label" /><Text c={c} k="address.value" as="div" class="detail__value" /></div>
+              </div>
+              <div class="card detail" data-reveal style="--d:.16s">
+                <span class="icon-tile"><Icon name="phone" /></span>
+                <div><Text c={c} k="phone.label" as="div" class="detail__label" /><div class="detail__value"><a href={PHONE_HREF} data-setting="phone">{PHONE}</a><br><a href={`mailto:${EMAIL}`} data-setting="email">{EMAIL}</a></div></div>
+              </div>
+              <div class="card detail" data-reveal style="--d:.24s">
+                <span class="icon-tile icon-tile--gold"><Icon name="clock" /></span>
+                <div><Text c={c} k="hours.label" as="div" class="detail__label" /><div class="detail__value hours" set:html={drawList(c, "hours")} /></div>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="card form-card" id="contact-form" data-reveal style="--d:.12s">
-          <HoneyBookForm lang={lang} />
+          <div class="card form-card" id="contact-form" data-reveal style="--d:.12s">
+            <HoneyBookForm lang={lang} />
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="section" id="consult">
-    <div class="container">
-      <div class="consult-feature">
-        <div class="consult-feature__media" data-reveal><Img c={c} k="consult.photo" loading="lazy" sizes="(max-width: 960px) 100vw, 570px" /></div>
-        <div class="card consult-feature__body" data-reveal style="--d:.1s">
-          <Text c={c} k="consult.eyebrow" class="eyebrow" style="align-self:flex-start" />
-          <h2 class="h2"><Text c={c} k="consult.title" /> <Text c={c} k="consult.title_accent" class="serif" /></h2>
-          <Text c={c} k="consult.text" as="p" />
-          <Button c={c} k="consult.button" class="btn btn--dark" />
+    <section slot="consult" class="section" id="consult">
+      <div class="container">
+        <div class="consult-feature">
+          <div class="consult-feature__media" data-reveal><Img c={c} k="consult.photo" loading="lazy" sizes="(max-width: 960px) 100vw, 570px" /></div>
+          <div class="card consult-feature__body" data-reveal style="--d:.1s">
+            <Text c={c} k="consult.eyebrow" class="eyebrow" style="align-self:flex-start" />
+            <h2 class="h2"><Text c={c} k="consult.title" /> <Text c={c} k="consult.title_accent" class="serif" /></h2>
+            <Text c={c} k="consult.text" as="p" />
+            <Button c={c} k="consult.button" class="btn btn--dark" />
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+  </PageSections>
 </BaseLayout>

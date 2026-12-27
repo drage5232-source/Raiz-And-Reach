@@ -3,6 +3,7 @@
 // come from src/content/layout.json (editors click them at /admin); phone, email, social links and
 // the HoneyBook link from Business settings (src/content/site.json).
 import { layoutContent } from "../lib/content";
+import { drawList } from "../lib/sections/render";
 import { EMAIL, HONEYBOOK_URL, PHONE, PHONE_HREF, STRINGS, url, type Lang, type PageKey } from "../lib/site";
 import Icon from "./Icon.astro";
 import Img from "./Img.astro";
@@ -20,7 +21,6 @@ const { lang, page, cta } = Astro.props;
 const t = STRINGS[lang];
 const L = layoutContent(lang);
 const logo = L.image("footer.logo");
-const link = (key: PageKey) => ({ href: url(lang, key), k: `nav.${key}` });
 ---
 <section class:list={["footer-band", { "footer-band--plain": !cta }, "on-dark"]}>
   {cta && <Orbit name="footer" />}
@@ -45,15 +45,11 @@ const link = (key: PageKey) => ({ href: url(lang, key), k: `nav.${key}` });
         <div class="footer-links">
         <div class="footer-col">
           <h2><Text c={L} k="footer.company" /></h2>
-          <ul>
-            {(["home", "about", "services"] as const).map(link).map((l) => <li><a href={l.href}><Text c={L} k={l.k} /></a></li>)}
-          </ul>
+          <ul set:html={drawList(L, "footer_company")} />
         </div>
         <div class="footer-col">
           <h2><Text c={L} k="footer.links" /></h2>
-          <ul>
-            {(["pricing", "faqs", "contact"] as const).map(link).map((l) => <li><a href={l.href}><Text c={L} k={l.k} /></a></li>)}
-          </ul>
+          <ul set:html={drawList(L, "footer_links")} />
         </div>
         <div class="footer-col">
           <h2><Text c={L} k="label.online_service" /></h2>

@@ -2,11 +2,14 @@
 // Home page, both languages. Text, photos and SEO fields: src/content/pages/home.json.
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Button from "../components/Button.astro";
+import ContactSection from "../components/ContactSection.astro";
 import Icon from "../components/Icon.astro";
 import Img from "../components/Img.astro";
 import Orbit from "../components/Orbit.astro";
+import PageSections from "../components/PageSections.astro";
 import Text from "../components/Text.astro";
 import { pageContent } from "../lib/content";
+import { drawList } from "../lib/sections/render";
 import { IMG, STRINGS, type Lang } from "../lib/site";
 
 interface Props {
@@ -14,91 +17,60 @@ interface Props {
 }
 const { lang } = Astro.props;
 const c = pageContent("home", lang);
-const cards = [
-  { n: 1, icon: "chat", class: "card card--green" },
-  { n: 2, icon: "audit", class: "card", d: ".1s" },
-  { n: 3, icon: "map", class: "card card--gold" },
-  { n: 4, icon: "sliders", class: "card card--green", d: ".1s" },
-];
 ---
-<BaseLayout lang={lang} page="home" title={c.title} description={c.description} contact cta="soon">
-  <section class="hero">
-    <Orbit name="home" />
-    <div class="container hero__inner">
-      <Text c={c} k="hero.eyebrow" class="eyebrow" data-reveal />
-      <h1 class="display" data-reveal style="--d:.08s"><Text c={c} k="hero.title" /> <Text c={c} k="hero.title_accent" class="serif" /></h1>
-      <div class="hero__actions" data-reveal style="--d:.16s">
-        <Button c={c} k="hero.button_1" class="btn btn--green" />
-        <Button c={c} k="hero.button_2" class="btn btn--light" arrow={false} context={STRINGS[lang].nav.about} />
-      </div>
-      <div class="hero-logos" data-reveal style="--d:.22s">
-        <img src={IMG.jnj} alt="Johnson &amp; Johnson" width="300" height="54">
-        <img src={IMG.kc} alt="Kimberly-Clark" width="300" height="39">
-        <img class="is-tall" src={IMG.cisco} alt="Cisco" width="227" height="120">
-      </div>
+<BaseLayout lang={lang} page="home" title={c.title} description={c.description} cta="soon">
+  <PageSections c={c}>
+    <section slot="hero" class="hero">
+      <Orbit name="home" />
+      <div class="container hero__inner">
+        <Text c={c} k="hero.eyebrow" class="eyebrow" data-reveal />
+        <h1 class="display" data-reveal style="--d:.08s"><Text c={c} k="hero.title" /> <Text c={c} k="hero.title_accent" class="serif" /></h1>
+        <div class="hero__actions" data-reveal style="--d:.16s">
+          <Button c={c} k="hero.button_1" class="btn btn--green" />
+          <Button c={c} k="hero.button_2" class="btn btn--light" arrow={false} context={STRINGS[lang].nav.about} />
+        </div>
+        <div class="hero-logos" data-reveal style="--d:.22s">
+          <img src={IMG.jnj} alt="Johnson &amp; Johnson" width="300" height="54">
+          <img src={IMG.kc} alt="Kimberly-Clark" width="300" height="39">
+          <img class="is-tall" src={IMG.cisco} alt="Cisco" width="227" height="120">
+        </div>
 
-      <div class="hero-gallery">
-        <figure data-reveal style="--d:.2s"><Img c={c} k="hero.photo_1" fetchpriority="high" sizes="(max-width: 680px) calc(50vw - 24px), (max-width: 1200px) 31vw, 370px" /></figure>
-        <figure data-reveal style="--d:.3s"><Img c={c} k="hero.photo_2" sizes="(max-width: 680px) calc(50vw - 24px), (max-width: 1200px) 31vw, 370px" /></figure>
-        <figure data-reveal style="--d:.4s"><Img c={c} k="hero.photo_3" sizes="(max-width: 680px) calc(100vw - 36px), (max-width: 1200px) 31vw, 370px" /></figure>
-      </div>
+        <div class="hero-gallery">
+          <figure data-reveal style="--d:.2s"><Img c={c} k="hero.photo_1" fetchpriority="high" sizes="(max-width: 680px) calc(50vw - 24px), (max-width: 1200px) 31vw, 370px" /></figure>
+          <figure data-reveal style="--d:.3s"><Img c={c} k="hero.photo_2" sizes="(max-width: 680px) calc(50vw - 24px), (max-width: 1200px) 31vw, 370px" /></figure>
+          <figure data-reveal style="--d:.4s"><Img c={c} k="hero.photo_3" sizes="(max-width: 680px) calc(100vw - 36px), (max-width: 1200px) 31vw, 370px" /></figure>
+        </div>
 
-      <div class="consult-strip" data-reveal>
-        <div class="consult-strip__text">
-          <div class="consult-strip__icon"><Icon name="chat" /></div>
-          <div>
-            <Text c={c} k="consult.kicker" as="div" class="consult-strip__kicker" />
-            <div class="consult-strip__title"><Text c={c} k="consult.title" /> <Text c={c} k="consult.title_accent" class="serif" /></div>
+        <div class="consult-strip" data-reveal>
+          <div class="consult-strip__text">
+            <div class="consult-strip__icon"><Icon name="chat" /></div>
+            <div>
+              <Text c={c} k="consult.kicker" as="div" class="consult-strip__kicker" />
+              <div class="consult-strip__title"><Text c={c} k="consult.title" /> <Text c={c} k="consult.title_accent" class="serif" /></div>
+            </div>
           </div>
-        </div>
-        <Button c={c} k="consult.button" class="btn btn--green" />
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="services">
-    <div class="container">
-      <div class="section-head">
-        <div class="section-head__title" data-reveal>
-          <Text c={c} k="services.eyebrow" class="eyebrow" />
-          <h2 class="h2"><Text c={c} k="services.title" /> <Text c={c} k="services.title_accent" class="serif" /></h2>
-        </div>
-        <div class="section-head__aside" data-reveal style="--d:.1s">
-          <Text c={c} k="services.intro_1" as="p" />
-          <Text c={c} k="services.intro_2" as="p" />
+          <Button c={c} k="consult.button" class="btn btn--green" />
         </div>
       </div>
+    </section>
 
-      <div class="bento">
-        {cards.map((card) => (
-          <article class={card.class} data-reveal style={card.d ? `--d:${card.d}` : undefined}>
-            <div class="card__top"><span class="icon-tile"><Icon name={card.icon} /></span><span class="card__num">0{card.n}</span></div>
-            <Text c={c} k={`card${card.n}.title`} as="h3" class="h3" />
-            <Text c={c} k={`card${card.n}.text`} as="p" />
-            <Button c={c} k={`card${card.n}.button`} class="link-arrow" context={c.text(`card${card.n}.title`)} />
-          </article>
-        ))}
-        <article class="card bento--wide" data-reveal>
-          <div>
-            <div class="card__top"><span class="icon-tile icon-tile--gold"><Icon name="layers" /></span><span class="card__num">05</span></div>
-            <h3 class="h2" style="font-size:clamp(30px,3vw,42px)"><Text c={c} k="card5.title" /> <Text c={c} k="card5.title_accent" class="serif" /></h3>
+    <section slot="services" class="section" id="services">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__title" data-reveal>
+            <Text c={c} k="services.eyebrow" class="eyebrow" />
+            <h2 class="h2"><Text c={c} k="services.title" /> <Text c={c} k="services.title_accent" class="serif" /></h2>
           </div>
-          <div>
-            <Text c={c} k="card5.text" as="p" />
-            <Button c={c} k="card5.button" class="link-arrow" context={`${c.text("card5.title")} ${c.text("card5.title_accent")}`} />
+          <div class="section-head__aside" data-reveal style="--d:.1s">
+            <Text c={c} k="services.intro_1" as="p" />
+            <Text c={c} k="services.intro_2" as="p" />
           </div>
-        </article>
-        <article class="card card--dark bento--wide" data-reveal>
-          <div>
-            <div class="card__top"><span class="icon-tile icon-tile--gold"><Icon name="website" /></span><span class="card__num">06</span></div>
-            <h3 class="h2" style="font-size:clamp(30px,3vw,42px)"><Text c={c} k="card6.title" /> <Text c={c} k="card6.title_accent" class="serif" /></h3>
-          </div>
-          <div>
-            <Text c={c} k="card6.text" as="p" />
-            <Button c={c} k="card6.button" class="link-arrow" context={`${c.text("card6.title")} ${c.text("card6.title_accent")}`} />
-          </div>
-        </article>
+        </div>
+
+        <div class="bento" set:html={drawList(c, "cards")} />
       </div>
-    </div>
-  </section>
+    </section>
+
+    <ContactSection slot="contact" lang={lang} />
+  </PageSections>
 </BaseLayout>

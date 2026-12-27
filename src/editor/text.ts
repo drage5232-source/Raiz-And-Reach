@@ -131,7 +131,14 @@ function begin(el: HTMLElement, click?: MouseEvent) {
       el.contentEditable = "true";
     }
     el.spellcheck = true;
-    on(el, "input", () => ed.change((c) => { c.text[key][lang] = domToText(el); }, group));
+    let height = el.getBoundingClientRect().height;
+    on(el, "input", () => {
+      ed.change((c) => { c.text[key][lang] = domToText(el); }, group);
+      // One line more or less: the card keeps clear of the text.
+      if (el.getBoundingClientRect().height === height || !session) return;
+      height = el.getBoundingClientRect().height;
+      place(session);
+    });
     on(el, "keydown", ((e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
       if (e.key === "Enter") {

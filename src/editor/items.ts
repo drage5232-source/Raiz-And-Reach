@@ -100,6 +100,8 @@ export function startItems(editor: Editor) {
   document.addEventListener("pointerover", (e) => showFor(e.target as Element | null));
   document.documentElement.addEventListener("pointerleave", () => showFor(null));
   window.addEventListener("resize", placeSoon);
+  // A longer text moves what is under it, also when the section stays as high (beside a photo).
+  document.addEventListener("input", placeSoon);
   // Cards that fade in or lift up under the mouse aren't in their place until that ends.
   document.addEventListener("animationend", placeSoon);
   document.addEventListener("transitionend", (e) => { if (e.propertyName === "transform") placeSoon(); });
@@ -125,7 +127,7 @@ export function syncItems(fill: (scope: ParentNode) => void) {
   const structure = readStructure(ed.page, ed.current);
   const shared = readStructure(LAYOUT, layout);
   const shape = shapeOf(structure) + shapeOf(shared);
-  if (shape === drawn) return;
+  if (shape === drawn) return placeSoon();
   // Nothing may be in the middle of being edited while its element is replaced.
   finishTextEditing();
   finishButtonEditing(true);

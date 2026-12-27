@@ -34,6 +34,9 @@ html.rr-editor-on [data-form-status]::before { content: "Shown after sending: ";
 html.rr-editor-on img[data-edit-image] { cursor: pointer; transition: outline-color .15s, filter .15s; outline: 3px dashed transparent; outline-offset: -3px; }
 html.rr-editor-on img[data-edit-image]:hover { outline-color: rgba(217, 164, 67, 0.95); filter: brightness(0.92); }
 
+/* The first screen fades in with a CSS animation (styles.css): not again each time a list is redrawn. */
+html.rr-editor-on :is(.hero, .page-hero) [data-reveal] { animation: none !important; }
+
 /* --- Buttons ----------------------------------------------------------------------------- */
 .rr-btn {
   font: inherit; font-weight: 600; font-size: 13px; line-height: 1; cursor: pointer; white-space: nowrap;
@@ -78,6 +81,53 @@ html.rr-editor-on img[data-edit-image]:hover { outline-color: rgba(217, 164, 67,
 }
 .rr-card__hint { margin: 0; color: var(--rr-muted); font-size: 13px; }
 .rr-card__actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* --- Lists: buttons on each item, and + Add ------------------------------------------------ */
+/* Over the page, under its sticky header (z-index 50). They scroll with the page. */
+.rr-items { position: absolute; left: 0; top: 0; z-index: 45; }
+.rr-item {
+  position: absolute; display: flex; gap: 2px; padding: 3px; border-radius: 999px; white-space: nowrap;
+  background: #fff; border: 1px solid var(--rr-line); box-shadow: 0 6px 20px rgba(38, 38, 38, 0.2);
+  opacity: 0; pointer-events: none; transition: opacity .12s;
+}
+.rr-item.is-on, .rr-item:has(:focus-visible) { opacity: 1; pointer-events: auto; }
+.rr-item:has(:focus-visible) { z-index: 1; }
+.rr-item__btn {
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer; color: var(--rr-ink);
+  min-width: 28px; height: 28px; padding: 0 9px; border: 0; border-radius: 999px; background: none;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.rr-item--small .rr-item__btn { min-width: 24px; height: 24px; padding: 0 6px; font-size: 12px; }
+.rr-item__btn:hover:not(:disabled) { background: #eef2ea; color: var(--rr-green-700); }
+.rr-item__btn[data-do="delete"]:hover:not(:disabled) { background: #b3402a; color: #fff; }
+.rr-item__btn:disabled { opacity: .3; cursor: default; }
+.rr-add {
+  position: absolute; transform: translateX(-50%); white-space: nowrap; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 600; line-height: 1; padding: 11px 18px; border-radius: 999px;
+  color: var(--rr-green-700); background: #fff; border: 1.5px dashed var(--rr-green); box-shadow: 0 4px 14px rgba(38, 38, 38, 0.1);
+}
+.rr-add:hover:not(:disabled) { background: var(--rr-green); border-style: solid; color: #fff; }
+.rr-add:disabled { opacity: .55; cursor: default; }
+.rr-add--small { transform: none; font-size: 12px; padding: 5px 10px; }
+/* Inside a plan or question: only while the mouse or keyboard is there. */
+.rr-add--inner { opacity: 0; pointer-events: none; transition: opacity .12s; }
+.rr-add--inner.is-on, .rr-add--inner:hover, .rr-add--inner:focus-visible { opacity: 1; pointer-events: auto; }
+.rr-add--inner.is-on:disabled { opacity: .55; }
+:is(.rr-item__btn, .rr-add, .rr-icons__btn, .rr-tones__btn):focus-visible { outline: 2px solid var(--rr-focus); outline-offset: 2px; }
+
+.rr-icons { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.rr-icons__btn {
+  aspect-ratio: 1; display: grid; place-items: center; padding: 0; cursor: pointer; border-radius: 10px;
+  border: 1px solid var(--rr-line); background: #eef2ea; color: var(--rr-green); --icon-bg: #eef2ea;
+}
+.rr-icons__btn .icon { width: 26px; height: 26px; }
+.rr-icons__btn:hover { border-color: var(--rr-green); }
+.rr-tones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.rr-tones__btn { font: inherit; font-size: 13px; font-weight: 600; padding: 10px 6px; cursor: pointer; border-radius: 10px; border: 1px solid var(--rr-line); background: #fff; color: var(--rr-ink); }
+.rr-tones__btn--green { background: var(--rr-green); color: #fff; }
+.rr-tones__btn--gold { background: #fbf1dc; }
+.rr-tones__btn--dark { background: #333; color: #fff; }
+:is(.rr-icons__btn, .rr-tones__btn)[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--rr-green); }
 
 /* --- Fields ------------------------------------------------------------------------------ */
 .rr-field { display: grid; gap: 5px; }

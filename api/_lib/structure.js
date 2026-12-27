@@ -221,6 +221,21 @@ function fillFields(page, content, old) {
   }
 }
 
+/**
+ * Number the items again after some were added, moved or deleted: a text that is still the starter
+ * one with a number ("STEP 02") gets the item's new place. Labels in the editor's own words stay.
+ */
+export function renumber(page, content) {
+  const out = structuredClone(content);
+  const { keys, lists } = readStructure(page, out);
+  for (const [key, { owner, field }] of keys.text) {
+    if (!field.en.includes("{nn}") || !out.text[key]) continue;
+    const place = String(lists.get(owner.list).items.indexOf(owner) + 1).padStart(2, "0");
+    for (const l of LANGS) if (new RegExp(`^${field[l].replace("{nn}", "\\d\\d")}$`).test(out.text[key][l])) out.text[key][l] = field[l].replace("{nn}", place);
+  }
+  return out;
+}
+
 /** Items a new list starts with. */
 const starterItems = (def) => (def.builtin ? designed(def) : Array.from({ length: def.start }, () => ({ id: newId("x"), ...defaultsOf(ITEM_TYPES[def.item].options) })));
 

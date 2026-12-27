@@ -5,8 +5,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import "./ts-hooks.js";
 import { contentPath } from "../api/_lib/content.js";
-import { PAGE_STRUCTURE } from "../api/_lib/sections.js";
-import { applyStructure, readStructure } from "../api/_lib/structure.js";
+import { ITEM_TYPES, PAGE_STRUCTURE, SECTION_TYPES } from "../api/_lib/sections.js";
+import { applyStructure, readStructure, renumber } from "../api/_lib/structure.js";
 
 const { drawItem, drawList, drawSection } = await import("../src/lib/sections/render.ts");
 const { readLayout, readPage } = await import("../src/lib/pieces.ts");
@@ -153,5 +153,55 @@ describe("structured data follows the lists", () => {
     const c = read("home", home, "en");
     assert.equal(cards.length, 4);
     assert.equal(cards[3].itemOffered.name, `${c.text("card5.title")} ${c.text("card5.title_accent")}`);
+  });
+});
+
+describe("layout that depends on how many there are", () => {
+  const wide = (sequence) => {
+    const html = drawList(readPage(change("home", load("home"), "cards", sequence), "home", "en"), "cards");
+    return html.split("<article").slice(1).map((card) => (card.includes("bento--wide") ? "W" : "s")).join("");
+  };
+  test("a Home card alone on its row fills it, two share one", () => {
+    assert.equal(wide({}), "ssssWW");
+    assert.equal(wide({ add: [{ id: xid(1) }] }), "ssssWWW");
+    assert.equal(wide({ add: [{ id: xid(1) }, { id: xid(2) }] }), "ssssWWss");
+    assert.equal(wide({ add: [{ id: xid(1) }, { id: xid(2) }, { id: xid(3) }] }), "ssssWWssW");
+    assert.equal(wide({ remove: ["card1"] }), "ssWWW");
+    assert.equal(wide({ remove: ["card5", "card6"] }), "ssss");
+  });
+
+  test("only a percentage counts up in its ring", () => {
+    for (const [value, counts] of [["85%", true], ["24/7", false], ["3x", false], ["AI", false]]) {
+      const content = change("about", load("about"), "stats", { add: [{ id: xid(1) }] });
+      content.text[`${xid(1)}.value`] = { en: value, es: value };
+      const html = drawList(readPage(content, "about", "en"), "stats").split("<div class=\"card stat\"").at(-1);
+      assert.equal(!html.includes("data-static"), counts, value);
+    }
+  });
+});
+
+describe("numbering the steps again", () => {
+  const labels = (content) => readStructure("services", content).lists.get("steps").items.map((s) => `${content.text[`${s.id}.label`].en}|${content.text[`${s.id}.label`].es}`);
+  test("after a move, delete and add", () => {
+    let content = renumber("services", change("services", load("services"), "steps", { order: ["step3", "step1", "step2"], moved: true }));
+    assert.deepEqual(labels(content), ["STEP 01|PASO 01", "STEP 02|PASO 02", "STEP 03|PASO 03"]);
+    content = renumber("services", change("services", content, "steps", { remove: ["step3"], add: [{ id: xid(1) }], order: [xid(1), "step1", "step2"] }));
+    assert.deepEqual(labels(content), ["STEP 01|PASO 01", "STEP 02|PASO 02", "STEP 03|PASO 03"]);
+  });
+  test("a label in the editor's own words stays, and so does everything else", () => {
+    const own = load("services");
+    own.text["step1.label"] = { en: "FIRST", es: "PASO 01" };
+    const moved = change("services", own, "steps", { order: ["step2", "step1", "step3"], moved: true });
+    const content = renumber("services", moved);
+    assert.deepEqual(content.text["step1.label"], { en: "FIRST", es: "PASO 02" });
+    for (const key of Object.keys(moved.text)) if (!key.endsWith(".label")) assert.deepEqual(content.text[key], moved.text[key]);
+    assert.deepEqual(renumber("faqs", load("faqs")), load("faqs"));
+  });
+});
+
+describe("what the editor offers", () => {
+  test("every option has a name, for its card", () => {
+    for (const [type, { options = {} }] of [...Object.entries(ITEM_TYPES), ...Object.entries(SECTION_TYPES)])
+      for (const [name, option] of Object.entries(options)) assert.ok(option.label, `${type}.${name}`);
   });
 });

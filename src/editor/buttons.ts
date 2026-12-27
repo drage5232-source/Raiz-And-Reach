@@ -165,6 +165,7 @@ export function finishButtonEditing(force = false) {
   const s = session;
   if (!s) return;
   const button = ed.current.buttons[s.key];
+  if (!button) return end(s); // deleted by someone else in the meantime
   const link = s.urlInput.value.trim();
   if (s.isOther() && !isValidLink(link)) {
     if (!force) {

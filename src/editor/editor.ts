@@ -1,5 +1,6 @@
 // The site editor: loaded by BaseLayout only for logged-in editors (log in at /admin).
 // Click text to type, click a photo to replace it, click a button to change its text or link,
+// add, move and delete the items of a list (items.ts),
 // SEO and History panels, Save draft, Publish. The header and footer are edited on every page
 // (see layout.ts); their phone, email and social links open Business settings.
 // Inlined, not linked: a linked stylesheet would be added to every page for every visitor.
@@ -13,9 +14,11 @@ import { openHealth } from "./health";
 import { checkCustomSchema, SCHEMA_OVERRIDE_MAX } from "../../api/_lib/custom-schema.js";
 import { startButtons, finishButtonEditing } from "./buttons";
 import { startImages } from "./images";
+import { drawRings, settle, startItems, syncItems } from "./items";
 import { opensNewTab, resolveLink } from "../lib/links";
 import { openHistory } from "./history";
 import { isEmptyPatch, LAYOUT, mergeLayout, splitContent, splitPatch, type LayoutContent } from "./layout";
+import { closeOptions } from "./options";
 import { openSeo } from "./seo";
 import { brandHtml } from "../lib/text";
 import { startText, finishTextEditing } from "./text";
@@ -196,6 +199,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
   function undo() {
     finishTextEditing();
     finishButtonEditing(true);
+    closeOptions();
     // Skip steps that changed nothing (e.g. a text opened and cancelled).
     const now = JSON.stringify(ed.current);
     while (undoStack.length && JSON.stringify(undoStack[undoStack.length - 1].snapshot) === now) undoStack.pop();
@@ -359,15 +363,11 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
     if (!leaving && ed.isDirty()) e.preventDefault();
   });
 
-  // Everything shown straight away (no waiting for scroll animations), every FAQ answer open,
-  // and the counters stop animating over edits.
-  document.querySelectorAll("[data-reveal]").forEach((el) => el.classList.add("is-in"));
-  document.querySelectorAll(".faq-item").forEach((item) => item.classList.add("is-open"));
-  document.querySelectorAll("[data-stat]").forEach((s) => s.setAttribute("data-static", ""));
-
+  settle(document);
   startText(ed);
   startImages(ed);
   startButtons(ed);
+  startItems(ed);
   // Phone, email and social icons (footer, contact card) come from Business settings.
   document.addEventListener("click", (e) => {
     const target = e.target as Element | null;
@@ -387,17 +387,25 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA");
 
-/** Put the content into the page: every marked text and photo, and the tab title. */
+/** Put the content into the page: its lists, every marked text, photo and button, and the tab title. */
 function render(ed: Editor, skip?: Element) {
+  syncItems((scope) => fill(ed, scope));
+  fill(ed, document, skip);
+  drawRings();
+  document.title = ed.current.seo.title[ed.lang];
+}
+
+/** Every marked text, photo and button in a part of the page. */
+function fill(ed: Editor, scope: ParentNode, skip?: Element) {
   const { current, lang } = ed;
-  document.querySelectorAll<HTMLElement>("[data-edit]").forEach((el) => {
+  scope.querySelectorAll<HTMLElement>("[data-edit]").forEach((el) => {
     if (el === skip) return;
     const value = current.text[el.dataset.edit!]?.[lang];
     if (value === undefined) return;
     const html = el.hasAttribute("data-brand") ? brandHtml(value) : textToHtml(value);
     if (el.innerHTML !== html) el.innerHTML = html;
   });
-  document.querySelectorAll<HTMLImageElement>("img[data-edit-image]").forEach((img) => {
+  scope.querySelectorAll<HTMLImageElement>("img[data-edit-image]").forEach((img) => {
     const data = current.images[img.dataset.editImage!];
     if (!data) return;
     const url = ed.imageUrl(data.src);
@@ -412,7 +420,7 @@ function render(ed: Editor, skip?: Element) {
     img.height = data.height;
     img.style.objectPosition = data.position ?? "";
   });
-  document.querySelectorAll<HTMLAnchorElement>("a[data-edit-button]").forEach((a) => {
+  scope.querySelectorAll<HTMLAnchorElement>("a[data-edit-button]").forEach((a) => {
     const button = current.buttons[a.dataset.editButton!];
     if (!button) return;
     const label = a.querySelector<HTMLElement>("[data-button-text]");
@@ -432,7 +440,6 @@ function render(ed: Editor, skip?: Element) {
       a.removeAttribute("rel");
     }
   });
-  document.title = current.seo.title[lang];
 }
 
 function clearFlag() {

@@ -32,13 +32,14 @@ const photo = (more = {}) => ({ ...more });
 const button = (en, es, more = {}) => ({ en, es, link: "contact", ok: true, ...more });
 
 // --- Options -----------------------------------------------------------------------------
-const choice = (values, value = values[0]) => ({ kind: "choice", values, default: value });
-const onOff = (value) => ({ kind: "switch", default: value });
-const icon = (value) => ({ kind: "icon", default: value });
+// label: its name in the editor.
+const choice = (values, label, value = values[0]) => ({ kind: "choice", values, default: value, label });
+const onOff = (value, label) => ({ kind: "switch", default: value, label });
+const icon = (value) => ({ kind: "icon", default: value, label: "Icon" });
 
-const BACKGROUND = choice(["cream", "white", "dark"]);
-const ALIGN = choice(["center", "left"]);
-const TONE = choice(["plain", "green", "gold", "dark"]);
+const BACKGROUND = choice(["cream", "white", "dark"], "Background");
+const ALIGN = choice(["center", "left"], "Text position");
+const TONE = choice(["plain", "green", "gold", "dark"], "Color");
 
 /** Small label, heading and (optional) introduction: the top of most sections. */
 const HEAD = {
@@ -47,7 +48,7 @@ const HEAD = {
   title_accent: text("", "", { optional: true }),
 };
 const INTRO = { intro: text("One or two sentences that introduce this section.", "Una o dos frases que presenten esta sección.", { when: "intro" }) };
-const HEAD_OPTIONS = { eyebrow: onOff(true), intro: onOff(false) };
+const HEAD_OPTIONS = { eyebrow: onOff(true, "Small label"), intro: onOff(false, "Introduction") };
 
 // --- Items: what the lists hold --------------------------------------------------------------
 export const ITEM_TYPES = {
@@ -80,7 +81,7 @@ export const ITEM_TYPES = {
   stat: {
     name: "Number",
     // full: the ring is drawn complete instead of up to the number (for "AI", "24/7").
-    options: { full: onOff(false) },
+    options: { full: onOff(false, "Complete ring (for text such as AI or 24/7)") },
     text: {
       value: text("00%", "00%"),
       label: text("What it measures", "Qué mide"),
@@ -89,7 +90,7 @@ export const ITEM_TYPES = {
   },
   card: {
     name: "Card",
-    options: { icon: icon("star"), tone: TONE, button: onOff(false) },
+    options: { icon: icon("star"), tone: TONE, button: onOff(false, "Button") },
     text: {
       title: text("Card title", "Título de la tarjeta"),
       text: text("Describe it in one or two sentences.", "Descríbelo en una o dos frases."),
@@ -122,7 +123,7 @@ export const ITEM_TYPES = {
   },
   service: {
     name: "Service",
-    options: { icon: icon("star"), in_menu: onOff(true) },
+    options: { icon: icon("star"), in_menu: onOff(true, "Show in the Services menu") },
     text: {
       title: text("Service name", "Nombre del servicio"),
       text: text("Describe what the client gets.", "Describe qué recibe el cliente."),
@@ -134,7 +135,7 @@ export const ITEM_TYPES = {
   plan: {
     name: "Plan",
     // At most one plan is highlighted.
-    options: { featured: { ...onOff(false), unique: true } },
+    options: { featured: { ...onOff(false, "Highlight this plan"), unique: true } },
     text: {
       name: text("Plan name", "Nombre del plan"),
       from: text("Starting at", "Desde", { ok: true }),
@@ -168,7 +169,7 @@ export const SECTION_TYPES = {
   text: {
     name: "Text",
     about: "An announcement, a story or an explanation.",
-    options: { background: BACKGROUND, align: ALIGN, eyebrow: onOff(true), button: onOff(false) },
+    options: { background: BACKGROUND, align: ALIGN, eyebrow: onOff(true, "Small label"), button: onOff(false, "Button") },
     text: HEAD,
     buttons: { button: button("Get Started", "Comenzar", { when: "button" }) },
     lists: { paragraphs: { item: "paragraph", min: 1, max: 8, start: 1 } },
@@ -176,7 +177,7 @@ export const SECTION_TYPES = {
   "text-photo": {
     name: "Text + photo",
     about: "Introduce something with a picture beside it.",
-    options: { background: BACKGROUND, photo_side: choice(["right", "left"]), eyebrow: onOff(true), button: onOff(true) },
+    options: { background: BACKGROUND, photo_side: choice(["right", "left"], "Photo side"), eyebrow: onOff(true, "Small label"), button: onOff(true, "Button") },
     text: HEAD,
     images: { photo: photo() },
     buttons: { button: button("Get Started", "Comenzar", { when: "button" }) },
@@ -185,7 +186,7 @@ export const SECTION_TYPES = {
   cards: {
     name: "Cards",
     about: "Services, benefits or reasons, side by side.",
-    options: { background: BACKGROUND, style: choice(["icons", "numbers", "colors"]), align: ALIGN, ...HEAD_OPTIONS },
+    options: { background: BACKGROUND, style: choice(["icons", "numbers", "colors"], "Style"), align: ALIGN, ...HEAD_OPTIONS },
     text: { ...HEAD, ...INTRO },
     lists: { cards: { item: "card", min: 2, max: 12, start: 3 } },
   },
@@ -220,7 +221,7 @@ export const SECTION_TYPES = {
   cta: {
     name: "Call to action",
     about: "A short message with a button.",
-    options: { style: choice(["strip", "band"]), intro: onOff(false) },
+    options: { style: choice(["strip", "band"], "Style"), intro: onOff(false, "Introduction") },
     text: { title: HEAD.title, title_accent: HEAD.title_accent, ...INTRO },
     buttons: { button: button("Get Started", "Comenzar") },
   },
@@ -248,14 +249,14 @@ export const SECTION_TYPES = {
   logos: {
     name: "Logos",
     about: "Brands or partners in a row.",
-    options: { background: BACKGROUND, label: onOff(true) },
+    options: { background: BACKGROUND, label: onOff(true, "Small label") },
     text: { label: text("Brands I've worked with", "Marcas con las que he trabajado", { when: "label" }) },
     lists: { logos: { item: "logo", min: 2, max: 12, start: 3 } },
   },
   video: {
     name: "Video",
     about: "A YouTube video, loaded only when someone plays it.",
-    options: { background: BACKGROUND, video: { kind: "youtube", default: "" }, ...HEAD_OPTIONS },
+    options: { background: BACKGROUND, video: { kind: "youtube", default: "", label: "YouTube address" }, ...HEAD_OPTIONS },
     text: { ...HEAD, ...INTRO },
   },
   "contact-form": {

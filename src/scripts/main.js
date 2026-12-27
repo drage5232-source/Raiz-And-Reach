@@ -48,14 +48,12 @@
   document.addEventListener('click', (e) => { if (!e.target.closest('.lang')) closeLangs(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLangs(); });
 
-  // FAQ accordion
-  document.querySelectorAll('.faq-item').forEach((item) => {
-    const btn = item.querySelector('.faq-q');
-    btn.addEventListener('click', () => {
-      const open = !item.classList.contains('is-open');
-      item.classList.toggle('is-open', open);
-      btn.setAttribute('aria-expanded', String(open));
-    });
+  // FAQ accordion (one listener for all, so it works for questions added at /admin too)
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.faq-q');
+    if (!btn) return;
+    const open = btn.closest('.faq-item').classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', String(open));
   });
 
   // Count-up rings (about page)

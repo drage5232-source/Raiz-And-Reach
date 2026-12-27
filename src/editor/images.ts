@@ -51,6 +51,7 @@ export function openPhoto(key: string) {
       ed.previews.set(src, URL.createObjectURL(blob));
       ed.change((c) => {
         const img = c.images[key];
+        if (!img) throw new Error("This photo was deleted in the meantime.");
         img.src = src;
         img.width = width;
         img.height = height;
@@ -76,6 +77,7 @@ export function openPhoto(key: string) {
       rows: 2,
       hint: l === "en" ? "Describes the photo for Google and for people using screen readers." : undefined,
       oninput: (v) => {
+        if (!data()) return; // deleted in the meantime
         ed.change((c) => { c.images[key].alt[l] = v.replace(/\s+/g, " ").trim(); }, `${group}:alt:${l}`);
         ed.render();
       },

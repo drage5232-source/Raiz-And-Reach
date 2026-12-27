@@ -70,7 +70,7 @@ Editors log in, change text, photos and SEO fields, and publish. The backend is 
 - **History / Restore** lists past versions of one page on `main` and brings one back as a draft of that page only.
 - **Photos** are uploaded into `public/assets/img/uploads/` on the draft branch.
 
-Editors can only change values that already exist in `src/content/pages/*.json` and `src/content/layout.json` (no new or removed keys), so a saved page always builds.
+Editors can only change values that already exist in `src/content/pages/*.json` and `src/content/layout.json`, or belong to a list item they added (see Sections and list items), so a saved page always builds.
 
 The editor itself is in `src/editor/`. Editors log in at `/admin` (the page is `src/pages/editor-login.astro`); logging in sets a small `rr_editor` cookie, and only pages opened with that cookie load the editor (visitors download none of it). While editing, addresses start with `/admin` (`/admin/` is the home page, then `/admin/about/`, `/admin/es/faqs/`...), so the browser shows you're in edit mode: rewrites in `vercel.json` serve them when the cookie is there, and without it `/admin/...` redirects to the normal page. On a computer screen it adds a toolbar at the bottom: click any text to type over it (the other language opens in a card beside it), click a photo to replace it or change its description, click a button on a page to change its text and where it goes, and use **SEO** and **History** for the rest. The header and footer work the same way on every page (keys starting with `layout:` in the editor, see `src/editor/layout.ts`; one Save draft saves the page and `layout.json`); a menu label's card has "Go to this page", and the phone, email and social icons open Business settings. Where the menu items link to is in the code. The contact form posts to `/api/contact` (`api/contact.js`), which checks the message, drops bots (a hidden "website" field) and limits each visitor to 5 messages in 10 minutes, then forwards it to the n8n workflow at `CONTACT_WEBHOOK_URL` with `X-Contact-Secret`. The workflow (kept outside this public repo, as it holds the secret) checks the header and emails the business email from Business settings, with the visitor as Reply-To. Without those settings, or if n8n fails, the page opens the visitor's email app with the message instead, so nothing is lost. The "thank you" and fallback messages are editable at /admin (shown there labelled "Shown after sending").
 
@@ -118,7 +118,9 @@ To change a password or remove someone, edit `EDITORS` and redeploy. Removing an
 
 What editors can add is defined in one place, `api/_lib/sections.js`: the section types, the lists inside sections, their options, limits and starter texts. `api/_lib/structure.js` reads and changes it, for the API and the editor alike. In a page's content file it is stored as `order`, `sections` and `lists`, each left out while it is still as designed; the texts, photos and buttons stay where all the others are, under the section's or item's id. Publishing is refused while something added still has starter text or a placeholder photo.
 
-The buttons for it in the editor, and the pages showing added parts, are still being built (branch `section-builder`).
+In the editor every list has **+ Add** at its end, and each item gets buttons under the mouse (or with the Tab key): move, icon and color, delete. They are in `src/editor/items.ts` and `src/editor/options.ts`, and lie over the page instead of in it, so the page stays what the build makes; when a list changes it is redrawn with `src/lib/sections/render.ts`. A new list on a page needs its place in `PLACES` in `items.ts`. `src/styles/sections.css` keeps rows even for any number of items, and does nothing with the number the site was designed with.
+
+Still to come (branch `section-builder`): adding whole sections, and services and footer links, which also have to reach the menu.
 
 ### Guide for editors
 

@@ -4,6 +4,7 @@
 import type { Editor } from "./editor";
 import { openBusiness } from "./business";
 import { LAYOUT_PREFIX } from "./layout";
+import { readStructure } from "../../api/_lib/structure.js";
 import { domToText, LANG_NAMES, tidy } from "./model";
 import { field, h, isEditorUi, placeNear, root, toast } from "./ui";
 
@@ -43,10 +44,23 @@ function onClick(e: MouseEvent) {
   begin(el, e);
 }
 
-function begin(el: HTMLElement, click: MouseEvent) {
+/** Edit a text as if it had been clicked. */
+export function editText(el: HTMLElement) {
+  finishTextEditing();
+  begin(el);
+}
+
+/** Whether a text of a new item is still the one it started with: then typing replaces it. */
+function isStarter(key: string): boolean {
+  const field = readStructure(ed.page, ed.current).keys.text.get(key)?.field;
+  return Boolean(field) && !field.optional && ed.current.text[key][ed.lang] === field[ed.lang];
+}
+
+function begin(el: HTMLElement, click?: MouseEvent) {
   const key = el.dataset.edit!;
   const value = ed.current.text[key];
   if (!value) return;
+  const starter = isStarter(key);
   // Text inside a button (FAQ questions) is edited in the card: typing in a button isn't reliable.
   const inline = !el.closest("button, a");
   const group = `text:${key}:${Date.now()}`;
@@ -136,8 +150,9 @@ function begin(el: HTMLElement, click: MouseEvent) {
       document.execCommand("insertText", false, text);
     }) as EventListener);
     on(el, "drop", (e) => e.preventDefault());
-    el.focus();
-    placeCaret(click);
+    el.focus({ preventScroll: true });
+    if (click && !starter) placeCaret(click);
+    else window.getSelection()?.selectAllChildren(el);
   }
   on(card, "keydown", ((e: KeyboardEvent) => {
     if (e.key === "Escape") cancel();
@@ -151,7 +166,11 @@ function begin(el: HTMLElement, click: MouseEvent) {
   };
   place(session);
   // Only once the card sits next to the text: focusing earlier scrolls to where it was first added.
-  if (!inline) (card.querySelector("textarea") as HTMLTextAreaElement).focus({ preventScroll: true });
+  if (!inline) {
+    const area = card.querySelector("textarea") as HTMLTextAreaElement;
+    area.focus({ preventScroll: true });
+    if (starter) area.select();
+  }
 }
 
 /** Put the caret where the editor clicked. */
@@ -183,6 +202,7 @@ export function finishTextEditing() {
   if (!s) return;
   end(s);
   const value = ed.current.text[s.key];
+  if (!value) return ed.render(); // deleted by someone else in the meantime
   const tidied = { en: tidy(value.en), es: tidy(value.es) };
   const emptied = (["en", "es"] as const).filter((l) => !tidied[l]);
   for (const l of emptied) tidied[l] = s.before[l];

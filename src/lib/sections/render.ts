@@ -19,19 +19,32 @@ const anchor = (item: Item) => item.builtin?.anchor ?? item.id;
 
 const TONES: Record<string, string> = { plain: "", green: " card--green", gold: " card--gold", dark: " card--dark" };
 
-/** Home's service cards. The two with a two-part title fill a row and always have a gold tile. */
-const homeCard: DrawItem = (c, item, i) => {
+const hasAccent = (item: Item) => item.builtin?.also?.includes("title_accent") ?? false;
+/** Home's cards go two in a row. Those with a two-part title fill a row, and so does one that would
+ *  be alone on its row. row: its place among the ones side by side, from the last wide one on. */
+function homePlace(i: number, items: Item[]): { wide: boolean; row: number } {
+  let start = i;
+  while (start > 0 && !hasAccent(items[start - 1])) start--;
+  const row = i - start;
+  const alone = row % 2 === 0 && (i === items.length - 1 || hasAccent(items[i + 1]));
+  return { wide: hasAccent(items[i]) || alone, row };
+}
+
+/** Home's service cards. A wide one has its title and text side by side, and a gold tile. */
+const homeCard: DrawItem = (c, item, i, items) => {
   const { id, options } = item;
-  const wide = item.builtin?.also?.includes("title_accent") ?? false;
+  const { wide, row } = homePlace(i, items);
   const top = `<div class="card__top">${tile(options.icon, wide)}<span class="card__num">${two(i + 1)}</span></div>`;
   const button = (context: string) => drawButton(c, `${id}.button`, { class: "link-arrow", context });
   const text = drawText(c, `${id}.text`, { as: "p" });
   const cls = `card${TONES[options.tone]}`;
   if (wide) {
-    const title = `<h3 class="h2" style="font-size:clamp(30px,3vw,42px)">${drawText(c, `${id}.title`)} ${drawText(c, `${id}.title_accent`, { class: "serif" })}</h3>`;
-    return `<article class="${cls} bento--wide" data-reveal><div>${top}${title}</div><div>${text}${button(`${c.text(`${id}.title`)} ${c.text(`${id}.title_accent`)}`)}</div></article>`;
+    const accent = hasAccent(item);
+    const title = `<h3 class="h2" style="font-size:clamp(30px,3vw,42px)">${drawText(c, `${id}.title`)}${accent ? ` ${drawText(c, `${id}.title_accent`, { class: "serif" })}` : ""}</h3>`;
+    const about = accent ? `${c.text(`${id}.title`)} ${c.text(`${id}.title_accent`)}` : c.text(`${id}.title`);
+    return `<article class="${cls} bento--wide" data-reveal><div>${top}${title}</div><div>${text}${button(about)}</div></article>`;
   }
-  return `<article${attrs({ class: cls, "data-reveal": true, style: delay(i, 2) })}>${top}${drawText(c, `${id}.title`, { as: "h3", class: "h3" })}${text}${button(c.text(`${id}.title`))}</article>`;
+  return `<article${attrs({ class: cls, "data-reveal": true, style: delay(row, 2) })}>${top}${drawText(c, `${id}.title`, { as: "h3", class: "h3" })}${text}${button(c.text(`${id}.title`))}</article>`;
 };
 
 const value: DrawItem = (c, { id }, i) =>
@@ -45,16 +58,18 @@ const PHOTO_PLACES = [
   { class: "roots-gallery__d", delay: "--d:.2s", sizes: "(max-width: 680px) 50vw, (max-width: 1200px) 35vw, 400px" },
 ];
 const photo: DrawItem = (c, { id }, i) => {
-  const place = PHOTO_PLACES[i] ?? { class: undefined, delay: delay(i, 3), sizes: "(max-width: 680px) 100vw, (max-width: 1200px) 35vw, 400px" };
+  const place = PHOTO_PLACES[i] ?? { class: undefined, delay: delay(i, 3), sizes: "(max-width: 680px) 50vw, (max-width: 1200px) 50vw, 570px" };
   return `<figure${attrs({ class: place.class, "data-reveal": true, style: place.delay })}>${drawImage(c, id, { loading: "lazy", sizes: place.sizes })}</figure>`;
 };
 
-/** A number in a ring that counts up; with the option "full" the ring is complete and the text stays. */
+/** A number in a ring that counts up; with the option "full" the ring is complete and the text stays.
+ *  Only a percentage counts up: anything else ("24/7", "3x") would turn into one. */
 const stat: DrawItem = (c, { id, options }, i) => {
+  const counts = !options.full && /^\d+%$/.test(c.text(`${id}.value`).trim());
   const box = attrs({
     class: "card stat", "data-reveal": true, "data-stat": true,
     "data-value": options.full ? 100 : parseInt(c.text(`${id}.value`), 10) || 0,
-    "data-static": options.full, style: delay(i, 4),
+    "data-static": !counts, style: delay(i, 4),
   });
   const circle = (cls: string) => `<circle class="${cls}" cx="74" cy="74" r="64"></circle>`;
   return `<div${box}><div class="stat__ring"><svg viewBox="0 0 148 148" aria-hidden="true">${circle("track")}${circle("bar")}</svg>${drawText(c, `${id}.value`, { class: "stat__value" })}</div>${drawText(c, `${id}.label`, { as: "div", class: "stat__label" })}${drawText(c, `${id}.text`, { as: "p", class: "stat__desc" })}</div>`;

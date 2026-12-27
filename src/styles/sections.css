@@ -49,6 +49,10 @@
   .roots-gallery > :nth-child(n + 5):nth-child(odd):last-child { grid-column: 1 / -1; }
 }
 
+/* Services menu: scrolls when there are more services than fit, and is gone when none is in it. */
+.dropdown ul { max-height: calc(100vh - 120px); overflow-y: auto; }
+.has-menu:not(:has(.dropdown li)) :is(.dropdown, a > .icon) { display: none; }
+
 /* --- Added sections (drawn by src/lib/sections/render.ts, from the designs in styles.css) --- */
 /* Bold words: readable on the dark step cards, and with their spaces in the small label. */
 .step strong { color: #fff; }

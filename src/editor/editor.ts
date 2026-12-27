@@ -5,7 +5,7 @@
 // (see layout.ts); their phone, email and social links open Business settings.
 // Inlined, not linked: a linked stylesheet would be added to every page for every visitor.
 import css from "./editor.css?inline";
-import { publicAddress, toAdmin, useAdminAddress } from "./address";
+import { adminLinks, publicAddress, toAdmin, useAdminAddress } from "./address";
 import { api, ApiError, type DraftStatus, type User } from "./api";
 import { clone, diff, DRAFT_NAMES, LANG_NAMES, PAGE_NAMES, textToHtml, type Lang, type PageContent } from "./model";
 import { openBusiness, previewAgain, previewSettings } from "./business";
@@ -21,6 +21,7 @@ import { openHistory } from "./history";
 import { isEmptyPatch, LAYOUT, mergeLayout, splitContent, splitPatch, type LayoutContent } from "./layout";
 import { closeOptions } from "./options";
 import { openSeo } from "./seo";
+import { startServices } from "./services";
 import { brandHtml } from "../lib/text";
 import { startText, finishTextEditing } from "./text";
 import { openUnfinished } from "./unfinished";
@@ -377,6 +378,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
   startImages(ed);
   startButtons(ed);
   startItems(ed);
+  startServices(ed);
   // Phone, email and social icons (footer, contact card) come from Business settings.
   document.addEventListener("click", (e) => {
     const target = e.target as Element | null;
@@ -401,6 +403,7 @@ function render(ed: Editor, skip?: Element) {
   syncItems((scope) => {
     fill(ed, scope);
     previewAgain(scope);
+    adminLinks(scope);
   });
   fill(ed, document, skip);
   drawRings();

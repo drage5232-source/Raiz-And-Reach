@@ -1,8 +1,9 @@
 ---
 // Floating navbar + the mobile menu card. Logo, name and menu labels come from
 // src/content/layout.json, which editors change by clicking them at /admin.
-import { layoutContent } from "../lib/content";
-import { SERVICE_MENU, STRINGS, url, type Lang, type PageKey } from "../lib/site";
+import { layoutContent, pageContent } from "../lib/content";
+import { drawServicesMenu } from "../lib/sections/render";
+import { STRINGS, url, type Lang, type PageKey } from "../lib/site";
 import Icon from "./Icon.astro";
 import Img from "./Img.astro";
 import LangSwitch from "./LangSwitch.astro";
@@ -22,7 +23,8 @@ const cur = (key: PageKey) => (key === active ? "page" : undefined);
 // Contact is the outlined button on the right, so it is left out of the desktop links.
 const desktopLinks: PageKey[] = ["home", "about", "services", "pricing", "faqs"];
 const mobileLinks: PageKey[] = ["home", "about", "services", "pricing", "faqs", "contact"];
-const services = SERVICE_MENU.map((s, i) => ({ ...s, k: `services_menu.${i + 1}` }));
+// The services on the Services page, also the ones added there.
+const services = drawServicesMenu(pageContent("services", lang), L, page);
 ---
 <header class="site-header">
   <div class="container">
@@ -38,18 +40,9 @@ const services = SERVICE_MENU.map((s, i) => ({ ...s, k: `services_menu.${i + 1}`
           {desktopLinks.map((key) =>
             key === "services" ? (
               <li class="has-menu">
-                <a href={url(lang, key)} aria-current={cur(key)} aria-haspopup="true"><Text c={L} k={`nav.${key}`} /><Icon name="chevron" /></a>
+                <a href={url(lang, key)} aria-current={cur(key)} aria-haspopup={services ? "true" : undefined}><Text c={L} k={`nav.${key}`} /><Icon name="chevron" /></a>
                 <div class="dropdown">
-                  <ul>
-                    {services.map((s) => (
-                      <li>
-                        <a href={url(lang, "services", s.anchor)}>
-                          <span class="icon-tile icon-tile--xs"><Icon name={s.icon} /></span>
-                          <Text c={L} k={s.k} />
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                  <ul set:html={services} />
                 </div>
               </li>
             ) : (

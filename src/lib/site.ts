@@ -68,36 +68,6 @@ export function url(lang: Lang, page: PageKey, hash = ""): string {
   return base + (hash ? `#${hash}` : "");
 }
 
-// Services dropdown: anchor on the Services page + icon, the same as the designed services in
-// api/_lib/sections.js (which the Services page itself is built from). The menu shows the labels from
-// src/content/layout.json; STRINGS.services_menu names them in the editor's link list.
-export const SERVICE_MENU = [
-  {
-    "anchor": "consultations",
-    "icon": "chat"
-  },
-  {
-    "anchor": "audits",
-    "icon": "audit"
-  },
-  {
-    "anchor": "strategy",
-    "icon": "map"
-  },
-  {
-    "anchor": "optimization",
-    "icon": "sliders"
-  },
-  {
-    "anchor": "management",
-    "icon": "layers"
-  },
-  {
-    "anchor": "website",
-    "icon": "website"
-  }
-];
-
 // Decorative arc chips: position inside a 1220 x 620 stage.
 export const ARC = "<svg class=\"orbit__arc\" viewBox=\"0 0 1220 620\" preserveAspectRatio=\"none\" style=\"position:absolute;inset:0;width:100%;height:100%\"><path d=\"M40 600C120 120 1100 120 1180 600\"/></svg>";
 export const ORBITS: Record<string, { icon: string; x: number; y: number; variant: string; size: string }[]> = {
@@ -215,14 +185,6 @@ export const STRINGS = {
       "faqs": "FAQs",
       "contact": "Contact"
     },
-    "services_menu": [
-      "Consultations &amp; Strategic Advisory",
-      "Strategic Channel Audits",
-      "Social Media Channel Strategy",
-      "Channel Optimization",
-      "Ongoing Channel Management",
-      "Website Development &amp; Optimization"
-    ],
     "get_started": "Get Started",
     "language": "Language",
     "contact_form": "Contact form",
@@ -241,14 +203,6 @@ export const STRINGS = {
       "faqs": "Preguntas",
       "contact": "Contacto"
     },
-    "services_menu": [
-      "Consultoría y asesoría estratégica",
-      "Auditorías estratégicas de canales",
-      "Estrategia de canales en redes sociales",
-      "Optimización de canales",
-      "Gestión continua de canales",
-      "Desarrollo y optimización web"
-    ],
     "get_started": "Comenzar",
     "language": "Idioma",
     "contact_form": "Formulario de contacto",

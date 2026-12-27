@@ -7,7 +7,7 @@ import type { Item } from "../lib/pieces";
 import { field, h, isEditorUi, placeNear, root } from "./ui";
 
 /** Short names, for the button that opens the card. */
-const SHORT: Record<string, string> = { icon: "Icon", tone: "Color", full: "Ring", featured: "Highlight", button: "Button" };
+const SHORT: Record<string, string> = { icon: "Icon", tone: "Color", full: "Ring", featured: "Highlight", button: "Button", in_menu: "Menu" };
 /** What the icons show, for tooltips and screen readers. */
 const ICON_NAMES: Record<string, string> = {
   chat: "Chat", audit: "Report", map: "Route", sliders: "Profile", layers: "Calendar", website: "Website", search: "Search", sprout: "Plant",

@@ -2,6 +2,7 @@
 //   "contact"               a page of this site (the Spanish page links to the Spanish version)
 //   "services#website"      a section of a page
 //   "https://…", "mailto:…", "tel:…"   anywhere else (opens in a new tab, except mailto/tel)
+import { readStructure } from "../../api/_lib/structure.js";
 import { PAGES, url, type Lang, type PageKey } from "./site";
 
 const EXTERNAL = /^(https?:\/\/|mailto:|tel:)/i;
@@ -35,4 +36,16 @@ export function resolveLink(link: string, lang: Lang, page: string): string {
   if (!target) throw new Error(`Invalid button link "${link}"`);
   if (target.page === page && target.anchor) return `#${target.anchor}`;
   return url(lang, target.page, target.anchor);
+}
+
+/** Parts of the pages that always have the same address. */
+const FIXED_ANCHORS: Record<PageKey, string[]> = {
+  home: ["services", "get-in-touch"], about: ["get-in-touch"], services: ["get-in-touch"], pricing: ["get-in-touch"], faqs: [], contact: ["contact-form", "consult"],
+};
+
+/** Every section and item of a page a link can go to, as visitors see it: without the hidden sections. */
+export function anchorsOf(page: PageKey, content: object): Set<string> {
+  const { sections, owners } = readStructure(page, content);
+  const items = [...owners.values()].filter((o) => (o.type === "service" || o.type === "plan") && !o.hidden).map((o) => o.builtin?.anchor ?? o.id);
+  return new Set([...FIXED_ANCHORS[page], ...sections.filter((s) => !s.hidden).map((s) => s.id), ...items]);
 }

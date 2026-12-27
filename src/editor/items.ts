@@ -3,16 +3,18 @@
 // over the page, not in it: the page stays exactly what the build makes, and is redrawn by the same
 // code (src/lib/sections/render.ts) whenever a list changes.
 import { newId, readStructure } from "../../api/_lib/structure.js";
-import { readPage, type AddedSectionItem, type Item } from "../lib/pieces";
+import { readLayout, readPage, type AddedSectionItem, type Item, type Pieces } from "../lib/pieces";
 import { drawList } from "../lib/sections/render";
 import type { PageKey } from "../lib/site";
-import { finishButtonEditing } from "./buttons";
+import { editButton, finishButtonEditing } from "./buttons";
 import { bin, changeStructure, point, settle, skeletons, toElements } from "./draw";
 import type { Editor } from "./editor";
 import { openPhoto } from "./images";
+import { LAYOUT, LAYOUT_PREFIX, splitContent } from "./layout";
 import type { SequenceChange } from "./model";
 import { closeOptions, itemOptions, openOptions, optionsLabel } from "./options";
 import { placeSections, sectionEl, startSections, syncSections } from "./sections";
+import { syncMenu } from "./services";
 import { editText, finishTextEditing } from "./text";
 import { closePanel, h, root, toast } from "./ui";
 
@@ -23,6 +25,8 @@ interface Place {
   small?: boolean;
   /** Lines in columns: their buttons go at the end of the line, not over the next column. */
   inside?: boolean;
+  /** Put their buttons right after this part of the line. */
+  after?: string;
 }
 const PLACES: Record<string, Place> = {
   cards: { selector: ".bento" },
@@ -30,10 +34,14 @@ const PLACES: Record<string, Place> = {
   photos: { selector: ".roots-gallery" },
   stats: { selector: ".stats" },
   features: { selector: ".features" },
+  services: { selector: ".service-list", upDown: true },
   steps: { selector: ".steps" },
   plans: { selector: ".pricing" },
   faqs: { selector: ".faq-list", upDown: true },
   hours: { selector: ".hours", upDown: true, small: true },
+  // On every page:
+  "layout:footer_company": { selector: ".footer-links .footer-col:nth-child(1) ul", upDown: true, small: true, after: "a" },
+  "layout:footer_links": { selector: ".footer-links .footer-col:nth-child(2) ul", upDown: true, small: true, after: "a" },
   // Inside an item:
   lines: { selector: ".price-card__incl ul", upDown: true, small: true },
   paragraphs: { selector: ".faq-a__inner", upDown: true, small: true },
@@ -113,8 +121,10 @@ const shapeOf = (structure: any) =>
  * photos and links before anything is shown.
  */
 export function syncItems(fill: (scope: ParentNode) => void) {
+  const { layout } = splitContent(ed.current);
   const structure = readStructure(ed.page, ed.current);
-  const shape = shapeOf(structure);
+  const shared = readStructure(LAYOUT, layout);
+  const shape = shapeOf(structure) + shapeOf(shared);
   if (shape === drawn) return;
   // Nothing may be in the middle of being edited while its element is replaced.
   finishTextEditing();
@@ -122,17 +132,24 @@ export function syncItems(fill: (scope: ParentNode) => void) {
   drawn = shape;
   const c = readPage(ed.current, ed.page as PageKey, ed.lang);
   syncSections(c, structure, fill);
-  for (const [name, list] of structure.lists) {
-    if (list.parent) continue;
-    const el = PLACES[name] && ownEl(PLACES[name].selector);
-    if (!el) continue;
-    const next = toElements(drawList(c, name));
-    if (skeletons(next) === skeletons(el)) continue;
-    settle(next);
-    fill(next);
-    el.replaceChildren(next);
-  }
-  build(structure);
+  // The page's own lists, and the footer's.
+  const redraw = (content: Pieces, all: Map<string, any>, prefix = "") => {
+    for (const [name, list] of all) {
+      if (list.parent) continue;
+      const place = PLACES[prefix + name];
+      const el = place && ownEl(place.selector);
+      if (!el) continue;
+      const next = toElements(drawList(content, name));
+      if (skeletons(next) === skeletons(el)) continue;
+      settle(next);
+      fill(next);
+      el.replaceChildren(next);
+    }
+  };
+  redraw(c, structure.lists);
+  redraw(readLayout(layout, ed.lang), shared.lists, LAYOUT_PREFIX);
+  syncMenu(fill);
+  build(new Map([...structure.lists, ...[...shared.lists].map(([name, list]): [string, any] => [LAYOUT_PREFIX + name, list])]));
 }
 
 /** Fill each number's ring up to its number, also while it's being changed. */
@@ -147,14 +164,14 @@ export function drawRings() {
 
 // --- The buttons ------------------------------------------------------------------------------
 
-function build(structure: any) {
+function build(all: Map<string, any>) {
   const focused = focusSpot();
   moved.disconnect();
   layer.replaceChildren();
   lists = [];
   bars = [];
   const find = (name: string, parent: Element | null) => {
-    const def = structure.lists.get(name);
+    const def = all.get(name);
     const place = (def.parent?.kind === "section" ? SECTION_PLACES : PLACES)[name.slice(name.lastIndexOf(".") + 1)];
     const box = place && (parent ? parent.querySelector<HTMLElement>(place.selector) : ownEl(place.selector));
     if (!box) return;
@@ -169,12 +186,12 @@ function build(structure: any) {
       const bar: Bar = { item, list, target, el: barFor(list, item, i) };
       bars.push(bar);
       layer.append(bar.el);
-      for (const inner of structure.lists.keys()) if (inner.startsWith(`${item.id}.`)) find(inner, target);
+      for (const inner of all.keys()) if (inner.startsWith(`${item.id}.`)) find(inner, target);
     });
     list.add = addButton(list);
     layer.append(list.add);
   };
-  for (const [name, list] of structure.lists) {
+  for (const [name, list] of all) {
     if (!list.parent) find(name, null);
     else if (list.parent.kind === "section") find(name, sectionEl(list.parent.id));
   }
@@ -187,7 +204,8 @@ function build(structure: any) {
 
 const NAMES: Record<string, string> = {
   home_card: "Card", card: "Card", value: "Card", feature: "Card", photo: "Photo", stat: "Number", step: "Step", plan: "Plan",
-  question: "Question", paragraph: "Paragraph", line: "Line", quote: "Quote", logo: "Logo",
+  question: "Question", paragraph: "Paragraph", line: "Line", quote: "Quote", logo: "Logo", service: "Service",
+  footer_link: "Link",
 };
 const nameOf = (type: string) => NAMES[type] ?? "Item";
 
@@ -258,7 +276,8 @@ function placeBar({ target, list, el }: Bar) {
   const height = el.offsetHeight;
   // Lines: just outside, level with the first line of text. Others: on the top edge, at the right.
   const small = list.place.small;
-  const left = small ? (list.place.inside ? r.right - width : r.right + 6) : r.right - width - 14;
+  const end = list.place.after ? (target.querySelector(list.place.after) ?? target).getBoundingClientRect().right : r.right;
+  const left = small ? (list.place.inside ? r.right - width : end + 6) : r.right - width - 14;
   const top = small ? r.top + Math.min(r.height, 26) / 2 - height / 2 : list.type === "photo" ? r.top + 12 : r.top - height / 2;
   el.style.left = `${Math.min(left, document.documentElement.clientWidth - width - 8) + window.scrollX}px`;
   el.style.top = `${top + window.scrollY}px`;
@@ -312,6 +331,7 @@ function add(list: List) {
   const el = itemEl(id);
   if (!el) return;
   if (list.type === "photo" || list.type === "logo") return openPhoto(id);
+  if (list.type === "footer_link") return editButton(el.querySelector<HTMLElement>("[data-edit-button]")!);
   // Ready to type: the first text, with the starter text selected.
   const text = el.matches("[data-edit]") ? el : list.type === "stat" ? el.querySelector<HTMLElement>(".stat__value") : el.querySelector<HTMLElement>("h2[data-edit], h3[data-edit], [data-edit]");
   if (text) editText(text);
@@ -334,7 +354,7 @@ function remove(list: List, i: number) {
   const keyboard = focusSpot() !== null;
   changeList(list.name, { remove: [id] });
   if (keyboard && neighbour) focusOn(neighbour, "delete");
-  toast(`${list.label} deleted. Undo brings it back.`);
+  toast(`${list.label} deleted${list.type === "service" ? ", also from the Services menu" : ""}. Undo brings it back.`);
 }
 
 function showOptions(item: Item) {

@@ -209,8 +209,23 @@ export function finishTextEditing() {
   const emptied = (["en", "es"] as const).filter((l) => !tidied[l] && !optional);
   for (const l of emptied) tidied[l] = s.before[l];
   if (tidied.en !== value.en || tidied.es !== value.es) ed.change((c) => { c.text[s.key] = tidied; }, s.group);
+  nameInMenu(s, tidied);
   if (emptied.length) toast(`Text can't be empty, so the earlier ${emptied.map((l) => LANG_NAMES[l]).join(" and ")} text was kept.`, "info");
   ed.render();
+}
+
+/** An added service's name in the Services menu goes along with its title, until it's given a name of its own. */
+function nameInMenu({ key, before, group }: Session, title: { en: string; es: string }) {
+  const { keys } = readStructure(ed.page, ed.current);
+  const { owner, name } = keys.text.get(key) ?? {};
+  if (owner?.type !== "service" || name !== "title") return;
+  const menu = `${owner.id}.menu`;
+  const field = keys.text.get(menu)?.field; // the designed ones have theirs in the header's texts
+  const now = ed.current.text[menu];
+  if (!field || !now) return;
+  const plain = (s: string) => s.replace(/\*\*/g, "");
+  const follow = (["en", "es"] as const).filter((l) => title[l] !== before[l] && (now[l] === plain(before[l]) || now[l] === field[l]));
+  if (follow.length) ed.change((c) => { for (const l of follow) c.text[menu][l] = plain(title[l]); }, group);
 }
 
 /** Close the text being edited and undo what was typed in it. */

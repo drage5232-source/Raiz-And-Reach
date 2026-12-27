@@ -274,10 +274,10 @@ async function remove(id: string) {
   toast("Section deleted. Undo brings it back.");
 }
 
-/** The settings of a section, after bringing it into view. */
+/** Bring a section into view, and ask for its video if that is still missing. */
 export function openSection(id: string) {
   show(id);
-  settings(id, sectionEl(id)?.querySelector(".video--empty") ? ".video-frame" : undefined);
+  if (sectionEl(id)?.querySelector(".video--empty")) settings(id, ".video-frame");
 }
 
 /** at: the part of the section to open them at, instead of its buttons. */

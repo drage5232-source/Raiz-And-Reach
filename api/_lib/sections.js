@@ -273,7 +273,8 @@ export const SECTION_TYPES = {
 // sections: the page's own sections, in order. They can't be moved, hidden or deleted.
 // lists: the lists inside them. builtin: the items the site was designed with; their options, and
 //   lists: which texts are in the lists inside them, also: extra fields only they have,
-//   anchor: the address of the item on the page (#website); added ones use their id.
+//   anchor: the address of the item on the page (#website); added ones use their id,
+//   menu: a service's name in the Services menu, in src/content/layout.json.
 const items = (prefix, all) => all.map((more, i) => ({ id: `${prefix}${i + 1}`, ...more }));
 
 export const PAGE_STRUCTURE = {
@@ -311,12 +312,12 @@ export const PAGE_STRUCTURE = {
       services: {
         item: "service", min: 1, max: 12,
         builtin: items("service", [
-          { anchor: "consultations", icon: "chat" },
-          { anchor: "audits", icon: "audit" },
-          { anchor: "strategy", icon: "map" },
-          { anchor: "optimization", icon: "sliders" },
-          { anchor: "management", icon: "layers" },
-          { anchor: "website", icon: "website" },
+          { anchor: "consultations", icon: "chat", menu: "services_menu.1" },
+          { anchor: "audits", icon: "audit", menu: "services_menu.2" },
+          { anchor: "strategy", icon: "map", menu: "services_menu.3" },
+          { anchor: "optimization", icon: "sliders", menu: "services_menu.4" },
+          { anchor: "management", icon: "layers", menu: "services_menu.5" },
+          { anchor: "website", icon: "website", menu: "services_menu.6" },
         ]),
       },
       steps: { item: "step", min: 2, max: 6, builtin: items("step", [{ icon: "form" }, { icon: "phone" }, { icon: "steps" }]) },

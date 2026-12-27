@@ -154,6 +154,19 @@ export function drawItem(c: Pieces, item: Item): string {
 /** Every item of a list, in order. */
 export const drawList = (c: Pieces, name: string): string => c.list(name).map((item) => drawItem(c, item)).join("");
 
+/**
+ * The services of the Services menu in the header, on every page: the ones on the Services page, in
+ * their order, that aren't left out of it. services: the Services page's content. page: where the menu
+ * is; an added service's name can only be changed on the Services page, whose content has it.
+ */
+export function drawServicesMenu(services: Pieces, layout: Pieces, page: string): string {
+  return services.list("services").filter((item) => item.options.in_menu).map((item) => {
+    const { id, options, builtin } = item;
+    const name = builtin?.menu ? drawText(layout, builtin.menu) : page === "services" ? drawText(services, `${id}.menu`) : `<span>${services.html(`${id}.menu`)}</span>`;
+    return `<li><a href="${url(layout.lang, "services", anchor(item))}"><span class="icon-tile icon-tile--xs">${icon(options.icon)}</span>${name}</a></li>`;
+  }).join("");
+}
+
 // --- Added sections ---------------------------------------------------------------------------
 
 /** layout: the header and footer's content, which has the contact form's texts. */

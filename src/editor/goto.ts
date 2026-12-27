@@ -10,11 +10,12 @@ import { openSeo } from "./seo";
 import { closePanel, toast } from "./ui";
 import { url, type Lang, type PageKey } from "../lib/site";
 
-/** "seo", "schema", "business", "image:<key>", "text:<key>" or "section:<id>" (its settings). */
+/** "seo", "schema", "business", "image:<key>", "text:<key>" or "section:<id>". */
 export type Spot = string;
 
 export interface Target {
-  page: PageKey;
+  /** "layout": the header or footer, which is on every page. */
+  page: PageKey | "layout";
   lang: Lang;
   open: Spot;
 }
@@ -23,9 +24,10 @@ const HASH = "#rr-open=";
 
 export function goTo(ed: Editor, target: Target) {
   if (target.open === "business") return openBusiness(ed);
-  if (target.page === ed.page && target.lang === ed.lang) return openHere(ed, target.open);
+  const page = target.page === "layout" ? (ed.page as PageKey) : target.page;
+  if (page === ed.page && target.lang === ed.lang) return openHere(ed, target.open);
   if (ed.isDirty()) return toast("Please Save draft (or Undo) your changes on this page first.", "info");
-  location.href = toAdmin(url(target.lang, target.page)) + HASH + encodeURIComponent(target.open);
+  location.href = toAdmin(url(target.lang, page)) + HASH + encodeURIComponent(target.open);
 }
 
 /** After the editor starts: open what the address asks for, then tidy the address. */

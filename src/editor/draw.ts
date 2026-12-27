@@ -2,7 +2,7 @@
 import { applyStructure, renumber } from "../../api/_lib/structure.js";
 import type { Editor } from "./editor";
 import { finishButtonEditing } from "./buttons";
-import { mergeLayout, splitContent } from "./layout";
+import { LAYOUT, LAYOUT_PREFIX, mergeLayout, splitContent } from "./layout";
 import type { SequenceChange } from "./model";
 import { finishTextEditing } from "./text";
 
@@ -35,13 +35,16 @@ export function toElements(html: string): DocumentFragment {
 
 /**
  * Change the page's sections or lists, as one step to undo (or part of the step `group`), and
- * redraw. Steps are numbered again.
+ * redraw. Steps are numbered again. Lists of the header and footer have "layout:" before their name.
  */
 export function changeStructure(ed: Editor, change: { sections?: SequenceChange; lists?: Record<string, SequenceChange> }, group?: string) {
   finishTextEditing();
   finishButtonEditing(true);
   const { page, layout } = splitContent(ed.current);
-  replacePage(ed, renumber(ed.page, applyStructure(ed.page, page, change).content), layout, group);
+  const lists = (inLayout: boolean) =>
+    Object.fromEntries(Object.entries(change.lists ?? {}).filter(([name]) => name.startsWith(LAYOUT_PREFIX) === inLayout).map(([name, c]) => [inLayout ? name.slice(LAYOUT_PREFIX.length) : name, c]));
+  const next = renumber(ed.page, applyStructure(ed.page, page, { ...change, lists: lists(false) }).content);
+  replacePage(ed, next, applyStructure(LAYOUT, layout, { lists: lists(true) }).content, group);
 }
 
 /** Put a page's new content in place, as one step to undo, and redraw. */

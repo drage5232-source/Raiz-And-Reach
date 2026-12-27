@@ -2,29 +2,26 @@
 // a page of the site, a section of one, or another website.
 import type { Editor } from "./editor";
 import { isValidLink } from "../lib/links";
-import { SERVICE_MENU, STRINGS } from "../lib/site";
 import { LANG_NAMES, PAGE_NAMES } from "./model";
 import { sectionTargets } from "./sections";
+import { serviceTargets } from "./services";
 import { field, h, isEditorUi, placeNear, root, toast } from "./ui";
 
 const OTHER = "other";
 
-const decode = (s: string) => s.replace(/&amp;/g, "&");
-
 /** Places a button can go, in the "Goes to" list. */
-const TARGETS: { group: string; items: [link: string, label: string][] }[] = [
+const targetList = (): { group: string; items: [link: string, label: string][] }[] => [
   { group: "Pages", items: Object.entries(PAGE_NAMES).map(([page, name]) => [page, name]) },
   {
     group: "Sections",
     items: [
-      ...SERVICE_MENU.map((s, i): [string, string] => [`services#${s.anchor}`, `Services: ${decode(STRINGS.en.services_menu[i])}`]),
+      ...serviceTargets(),
       ["home#services", "Home: services"],
       ["contact#contact-form", "Contact: the contact form"],
       ["contact#consult", "Contact: book a call"],
     ],
   },
 ];
-const KNOWN = new Set(TARGETS.flatMap((t) => t.items.map(([link]) => link)));
 
 interface Session {
   el: HTMLElement;
@@ -61,6 +58,12 @@ export function startButtons(editor: Editor) {
   window.addEventListener("resize", () => session && placeNear(session.card, session.el));
 }
 
+/** Edit a button as if it had been clicked. */
+export function editButton(el: HTMLElement) {
+  finishButtonEditing();
+  begin(el);
+}
+
 function begin(el: HTMLElement) {
   const key = el.dataset.editButton!;
   const button = ed.current.buttons?.[key];
@@ -80,8 +83,8 @@ function begin(el: HTMLElement) {
 
   // The page's own places, and the sections added to this page.
   const added = sectionTargets();
-  const targets = added.length ? [...TARGETS, { group: "Added on this page", items: added }] : TARGETS;
-  const known = (link: string) => KNOWN.has(link) || added.some(([x]) => x === link);
+  const targets = [...targetList(), ...(added.length ? [{ group: "Added on this page", items: added }] : [])];
+  const known = (link: string) => targets.some((t) => t.items.some(([x]) => x === link));
 
   // "Goes to": the site's pages and sections, the current link if it's something else, or another website.
   const current = button.link;

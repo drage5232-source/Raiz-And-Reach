@@ -25,8 +25,13 @@ export function useAdminAddress(skip: Element) {
   const here = location.pathname + location.search + location.hash;
   const admin = toAdmin(here);
   if (admin !== here) history.replaceState(history.state, "", admin);
-  document.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
-    if (skip.contains(a)) return;
+  adminLinks(document, skip);
+}
+
+/** Keep links in this part of the page inside edit mode. */
+export function adminLinks(scope: ParentNode, skip?: Element) {
+  scope.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
+    if (skip?.contains(a)) return;
     const href = a.getAttribute("href")!;
     const next = toAdmin(href);
     if (next !== href) a.setAttribute("href", next);

@@ -8,10 +8,12 @@ import { contentPath } from "../api/_lib/content.js";
 import { ITEM_TYPES, PAGE_STRUCTURE, SECTION_TYPES } from "../api/_lib/sections.js";
 import { applyStructure, readStructure, renumber } from "../api/_lib/structure.js";
 
-const { drawItem, drawList, drawSection, DRAWN_SECTIONS } = await import("../src/lib/sections/render.ts");
+const { drawItem, drawList, drawSection, drawServicesMenu, DRAWN_SECTIONS } = await import("../src/lib/sections/render.ts");
 const contact = await import("../src/lib/sections/contact.ts");
 const { readLayout, readPage } = await import("../src/lib/pieces.ts");
 const { buildPageSchema } = await import("../src/lib/schema-core.ts");
+const { findIssues } = await import("../src/editor/issues.ts");
+const { anchorsOf } = await import("../src/lib/links.ts");
 const { attrs, escapeHtml } = await import("../src/lib/html.ts");
 const { PAGES: SLUGS } = await import("../src/lib/site.ts");
 
@@ -271,5 +273,86 @@ describe("what the editor offers", () => {
   test("every option has a name, for its card", () => {
     for (const [type, { options = {} }] of [...Object.entries(ITEM_TYPES), ...Object.entries(SECTION_TYPES)])
       for (const [name, option] of Object.entries(options)) assert.ok(option.label, `${type}.${name}`);
+  });
+});
+
+describe("the Services menu", () => {
+  const X = xid(1);
+  const menu = (content, lang = "en", page = "home") => drawServicesMenu(read("services", content, lang), LAYOUT[lang], page);
+  const names = (html) => [...html.matchAll(/<\/svg><\/span><span[^>]*>(.*?)<\/span>/g)].map((m) => m[1].replaceAll("&amp;", "&"));
+
+  test("has the services of the page, in their order, without the ones left out", () => {
+    const content = change("services", load("services"), "services", { remove: ["service2"], add: [{ id: X, icon: "globe" }], set: { service4: { in_menu: false } }, order: [X, "service1", "service3", "service4", "service5", "service6"], moved: true });
+    content.text[`${X}.menu`] = { en: "Workshops", es: "Talleres" };
+    for (const lang of LANGS) {
+      const layout = load("layout").text;
+      assert.deepEqual(names(menu(content, lang)), [content.text[`${X}.menu`][lang], ...[1, 3, 5, 6].map((n) => layout[`services_menu.${n}`][lang])]);
+      assert.ok(menu(content, lang).startsWith(`<li><a href="${lang === "es" ? "/es" : ""}/services/#${X}">`));
+    }
+    const all = readStructure("services", content).lists.get("services").items.map((x) => x.id);
+    assert.equal(menu(change("services", content, "services", { set: Object.fromEntries(all.map((id) => [id, { in_menu: false }])) })), "");
+  });
+
+  test("an added service's name is changed on the Services page, a designed one's everywhere", () => {
+    const content = change("services", load("services"), "services", { add: [{ id: X }] });
+    assert.ok(menu(content, "en", "services").includes(`data-edit="${X}.menu"`));
+    assert.ok(!menu(content, "en", "home").includes(X + ".menu"));
+    for (const page of ["home", "services"]) assert.equal(count(menu(content, "en", page), 'data-edit="layout:services_menu.'), 6);
+  });
+});
+
+describe("the SEO check", () => {
+  const all = (pages = {}, layout = load("layout")) => ({ settings, layout, pages: Object.fromEntries(NAMES.filter((n) => n !== "layout").map((n) => [n, pages[n] ?? load(n)])) });
+  const today = new Set(findIssues(all()).map((i) => i.id));
+  const fresh = (...args) => findIssues(all(...args)).filter((i) => !today.has(i.id));
+  const S = "s-aaaaaaa1";
+  const withSection = (page, type, more = {}) => applyStructure(page, load(page), { sections: { add: [{ id: S, type, ...more }], order: [PAGE_STRUCTURE[page].sections[0], S] } }).content;
+
+  test("every button of today's pages goes somewhere that exists", () => {
+    assert.deepEqual([...today].filter((id) => /gone:|hidden:|starter:|empty:/.test(id)), []);
+  });
+
+  test("the addresses it knows are the ones on the built pages", { skip: !existsSync(new URL("dist/index.html", ROOT)) && "no build in dist/" }, () => {
+    for (const [page, slug] of Object.entries(SLUGS)) {
+      const html = readFileSync(new URL(`dist/${slug ? `${slug}/` : ""}index.html`, ROOT), "utf8");
+      for (const anchor of anchorsOf(page, load(page))) assert.ok(html.includes(` id="${anchor}"`), `${page}#${anchor}`);
+    }
+  });
+
+  test("example text, and a section missing its Spanish", () => {
+    const content = withSection("faqs", "text");
+    const paragraph = readStructure("faqs", content).lists.get(`${S}.paragraphs`).items[0].id;
+    content.text[`${S}.eyebrow`] = { en: "News", es: "" };
+    content.text[`${S}.title`] = { en: "We moved", es: "Tu título" };
+    content.text[paragraph] = { en: "To a new office.", es: "A otra oficina." };
+    const found = fresh({ faqs: content });
+    assert.deepEqual(found.map((i) => [i.level, i.lang, i.message, i.target.open]), [
+      ["fix", "es", "The Text section has no text in this language.", `text:${S}.eyebrow`],
+      ["fix", "es", "The Text section still has the example text.", `text:${S}.title`],
+    ]);
+  });
+
+  test("a hidden section is only mentioned", () => {
+    const found = fresh({ faqs: withSection("faqs", "gallery", { hidden: true }) });
+    assert.deepEqual(found.map((i) => [i.level, i.message, i.target.open]), [["check", "Hidden section: Photo gallery “Your heading”. Visitors don't see it.", `section:${S}`]]);
+  });
+
+  test("a button to something that was removed or hidden", () => {
+    const about = load("about");
+    const key = Object.keys(load("home").buttons)[0];
+    const home = load("home");
+    home.buttons[key].link = `faqs#${S}`;
+    assert.equal(fresh({ home, faqs: withSection("faqs", "contact-form") }).length, 0, "it's there");
+    for (const faqs of [load("faqs"), withSection("faqs", "contact-form", { hidden: true })])
+      assert.deepEqual(fresh({ home, faqs }).filter((i) => i.level !== "check").map((i) => [i.level, i.page, i.target.open]), [["improve", "home", `text:${key}`]]);
+    // Home's cards go to the services.
+    const services = change("services", load("services"), "services", { remove: ["service6"] });
+    assert.ok(fresh({ services, about }).some((i) => i.page === "home" && i.id.includes("gone:")));
+  });
+
+  test("a new footer link that isn't finished", () => {
+    const layout = change("layout", load("layout"), "footer_links", { add: [{ id: xid(1) }] });
+    const found = fresh({}, layout);
+    assert.deepEqual(found.map((i) => [i.level, i.page, i.lang, i.target.open]), ["en", "es"].map((l) => ["fix", "layout", l, `text:layout:${xid(1)}`]));
   });
 });

@@ -4,6 +4,7 @@
 import { api, type Problem } from "./api";
 import type { Editor } from "./editor";
 import { goTo } from "./goto";
+import { LAYOUT, LAYOUT_PREFIX } from "./layout";
 import { DRAFT_NAMES, LANG_NAMES, type Lang } from "./model";
 import type { PageKey } from "../lib/site";
 import { dialog, h } from "./ui";
@@ -37,9 +38,9 @@ export function openUnfinished(ed: Editor, problems: Problem[], publish: () => P
   const canHide = sections.length === groups.size;
 
   const there = (all: Problem[]) => {
-    const p = all.find((x) => x.page === ed.page && (!x.lang || x.lang === ed.lang)) ?? all[0];
+    const p = all.find((x) => (x.page === ed.page || x.page === LAYOUT) && (!x.lang || x.lang === ed.lang)) ?? all[0];
     close();
-    goTo(ed, { page: p.page as PageKey, lang: p.lang ?? ed.lang, open: `${p.kind === "photo" ? "image" : p.kind === "video" ? "section" : "text"}:${p.key}` });
+    goTo(ed, { page: p.page as PageKey, lang: p.lang ?? ed.lang, open: `${p.kind === "photo" ? "image" : p.kind === "video" ? "section" : "text"}:${p.page === LAYOUT ? LAYOUT_PREFIX : ""}${p.key}` });
   };
   const hideAndPublish = async () => {
     hideBtn.disabled = true;

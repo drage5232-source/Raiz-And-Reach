@@ -20,7 +20,7 @@ export interface Item {
   /** The section or item its list is in; null for the page's own lists. */
   parent: Item | AddedSectionItem | null;
   /** How it was designed, for the items the site came with. */
-  builtin?: { id: string; anchor?: string; also?: string[]; page?: PageKey };
+  builtin?: { id: string; anchor?: string; also?: string[]; page?: PageKey; menu?: string };
 }
 /** A section an editor added. */
 export interface AddedSectionItem {

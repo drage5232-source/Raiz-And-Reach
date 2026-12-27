@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { hashPassword } from "../api/_lib/auth.js";
 
-const REPO = "drage5232-source/Rainz-Visual-Edit";
+const REPO = "drage5232-source/Raiz-And-Reach";
 const outArg = process.argv.indexOf("--out");
 const desktop = [join(homedir(), "Desktop"), join(homedir(), "OneDrive", "Desktop")].find((d) => existsSync(d)) ?? homedir();
 const OUT = outArg > 0 ? process.argv[outArg + 1] : join(desktop, "rainz-vercel.env");

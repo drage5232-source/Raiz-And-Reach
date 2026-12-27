@@ -165,6 +165,7 @@ export const ITEM_TYPES = {
 };
 
 // --- Sections that can be added ----------------------------------------------------------------
+// soon: not in the editor yet, because src/lib/sections/render.ts can't draw it; saving one is refused.
 export const SECTION_TYPES = {
   text: {
     name: "Text",
@@ -227,6 +228,7 @@ export const SECTION_TYPES = {
   },
   prices: {
     name: "Price cards",
+    soon: true,
     about: "Packages or a special offer.",
     options: { background: BACKGROUND, ...HEAD_OPTIONS },
     text: { ...HEAD, ...INTRO },
@@ -234,6 +236,7 @@ export const SECTION_TYPES = {
   },
   checklist: {
     name: "Checklist",
+    soon: true,
     about: "What's included, as a list with check marks.",
     options: { background: BACKGROUND, ...HEAD_OPTIONS },
     text: { ...HEAD, ...INTRO },
@@ -241,6 +244,7 @@ export const SECTION_TYPES = {
   },
   testimonials: {
     name: "Testimonials",
+    soon: true,
     about: "What clients say. Use real quotes only.",
     options: { background: BACKGROUND, ...HEAD_OPTIONS },
     text: { ...HEAD, ...INTRO },
@@ -248,6 +252,7 @@ export const SECTION_TYPES = {
   },
   logos: {
     name: "Logos",
+    soon: true,
     about: "Brands or partners in a row.",
     options: { background: BACKGROUND, label: onOff(true, "Small label") },
     text: { label: text("Brands I've worked with", "Marcas con las que he trabajado", { when: "label" }) },
@@ -255,12 +260,14 @@ export const SECTION_TYPES = {
   },
   video: {
     name: "Video",
+    soon: true,
     about: "A YouTube video, loaded only when someone plays it.",
     options: { background: BACKGROUND, video: { kind: "youtube", default: "", label: "YouTube address" }, ...HEAD_OPTIONS },
     text: { ...HEAD, ...INTRO },
   },
   "contact-form": {
     name: "Contact form",
+    soon: true,
     about: "The “Get in touch” block, for pages that don't have it.",
     // The other pages already end with it. Once per page.
     pages: ["faqs", "contact"],

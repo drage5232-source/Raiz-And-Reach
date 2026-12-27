@@ -9,6 +9,10 @@ import { ITEM_TYPES, PAGE_STRUCTURE, SECTION_TYPES } from "../api/_lib/sections.
 import { applyStructure, readStructure, renumber } from "../api/_lib/structure.js";
 
 const { drawItem, drawList, drawSection, DRAWN_SECTIONS } = await import("../src/lib/sections/render.ts");
+
+// The kinds of section still to come are tested like the others, so lift what keeps them out.
+const SOON = Object.keys(SECTION_TYPES).filter((type) => SECTION_TYPES[type].soon);
+for (const type of SOON) delete SECTION_TYPES[type].soon;
 const { readLayout, readPage } = await import("../src/lib/pieces.ts");
 const { buildPageSchema } = await import("../src/lib/schema-core.ts");
 const { attrs, escapeHtml } = await import("../src/lib/html.ts");
@@ -127,7 +131,8 @@ describe("added sections", () => {
   const combinations = (options = {}) =>
     Object.entries(options).reduce((all, [name, o]) => all.flatMap((c) => (o.kind === "choice" ? o.values : [true, false]).map((v) => ({ ...c, [name]: v }))), [{}]);
 
-  test("the first eight kinds can be added", () => {
+  test("the first eight kinds can be added; the ones without a design are marked as still to come", () => {
+    assert.deepEqual(SOON, Object.keys(SECTION_TYPES).filter((type) => !DRAWN_SECTIONS.includes(type)));
     assert.deepEqual(DRAWN_SECTIONS, ["text", "text-photo", "cards", "steps", "numbers", "gallery", "questions", "cta"]);
   });
 

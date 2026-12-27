@@ -9,7 +9,7 @@ import { FakeGitHub } from "./fake-github.js";
 import { createSession, hashPassword } from "../api/_lib/auth.js";
 import { applyPatch, contentPath, restoreValues, serialize } from "../api/_lib/content.js";
 import { ICON_CHOICES, ITEM_TYPES, PAGE_STRUCTURE, PLACEHOLDER, SECTION_TYPES } from "../api/_lib/sections.js";
-import { applyStructure, diffStructure, newId, readStructure, unfinished, youtubeId } from "../api/_lib/structure.js";
+import { applyStructure, diffStructure, duplicateSection, newId, readStructure, unfinished, youtubeId } from "../api/_lib/structure.js";
 import contentApi from "../api/content.js";
 import draftApi from "../api/draft.js";
 import historyApi from "../api/history.js";
@@ -315,6 +315,35 @@ describe("two editors at once", () => {
   });
 });
 
+describe("duplicating a section", () => {
+  test("copies settings, texts, photos, buttons and items under new ids, right after it, and leaves the first alone", () => {
+    for (const type of ["questions", "cards", "text-photo", "prices"]) {
+      const { content } = applyPatch(page("home"), { sections: { add: [{ id: S1, type, options: { background: "dark" } }, { id: S2, type: "cta" }], order: ["hero", S1, S2, "services", "contact"] } }, "home");
+      const before = structuredClone(content);
+      const mine = [...readStructure("home", content).owners.values()].filter((o) => { for (let x = o; x; x = x.parent) if (x.id === S1) return true; });
+      for (const o of mine) for (const key of Object.keys(content.text)) if (key === o.id || key.startsWith(`${o.id}.`)) content.text[key] = both(`Text of ${key}`);
+      const filled = structuredClone(content);
+      const copy = duplicateSection("home", content, S1);
+      assert.deepEqual(content, filled, "the page it was given is unchanged");
+      assert.deepEqual(copy.content.order, ["hero", S1, copy.id, S2, "services", "contact"]);
+      assert.deepEqual(copy.content.sections[copy.id], filled.sections[S1]);
+      assertComplete("home", copy.content);
+      for (const part of ["text", "images", "buttons"]) for (const key of Object.keys(filled[part])) assert.deepEqual(copy.content[part][key], filled[part][key], key);
+      // The same values, in the same places.
+      const values = (c, id) => { const s = readStructure("home", c); const walk = (o) => [o.options, ...["text", "images", "buttons"].flatMap((part) => [...s.keys[part]].filter(([, k]) => k.owner.id === o.id).map(([key]) => c[part][key])), ...[...s.lists.values()].filter((l) => l.parent?.id === o.id).flatMap((l) => l.items.map(walk))]; return walk(s.owners.get(id)); };
+      assert.deepEqual(values(copy.content, copy.id), values(filled, S1), type);
+      // The server takes it as one change.
+      const { patch, count } = diff(mergeLayout(before, page("layout")), mergeLayout(copy.content, page("layout")), "home");
+      assert.ok(count >= 1);
+      const saved = applyPatch(before, splitPatch(patch).page, "home").content;
+      assert.deepEqual(readStructure("home", saved).order, copy.content.order);
+      assert.deepEqual(values(saved, copy.id), values(filled, S1), `${type}, saved`);
+    }
+    refuses(() => duplicateSection("home", page("home"), S1), /isn't there any more/);
+    refuses(() => duplicateSection("home", page("home"), "hero"), /isn't there any more/);
+  });
+});
+
 describe("publishing and restoring", () => {
   const finished = {
     page: "home",
@@ -338,7 +367,7 @@ describe("publishing and restoring", () => {
       images: { [`${S1}.photo`]: { src: "/assets/img/photos/a.jpg", width: 800, height: 600 } },
     });
     res = await publish();
-    assert.deepEqual(res.body.problems, [{ page: "home", id: x.id, name: "Paragraph", key: x.id, kind: "starter", lang: "es" }]);
+    assert.deepEqual(res.body.problems, [{ page: "home", id: x.id, name: "Paragraph", key: x.id, kind: "starter", lang: "es", section: { id: S1, name: "Text + photo" } }]);
     await save({ page: "home", text: { [x.id]: { es: "Español" }, [`${S1}.title_accent`]: { en: "there" } } });
     res = await publish();
     assert.deepEqual(res.body.problems.map((p) => [p.key, p.kind, p.lang]), [[`${S1}.title_accent`, "empty", "es"]]);

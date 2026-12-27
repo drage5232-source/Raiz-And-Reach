@@ -109,6 +109,7 @@ html.rr-editor-on :is(.hero, .page-hero) [data-reveal] { animation: none !import
 .rr-add:hover:not(:disabled) { background: var(--rr-green); border-style: solid; color: #fff; }
 .rr-add:disabled { opacity: .55; cursor: default; }
 .rr-add--small { transform: none; font-size: 12px; padding: 5px 10px; }
+.rr-add--small.rr-add--middle { transform: translateX(-50%); }
 /* Inside a plan or question: only while the mouse or keyboard is there. */
 .rr-add--inner { opacity: 0; pointer-events: none; transition: opacity .12s; }
 .rr-add--inner.is-on, .rr-add--inner:hover, .rr-add--inner:focus-visible { opacity: 1; pointer-events: auto; }
@@ -122,12 +123,69 @@ html.rr-editor-on :is(.hero, .page-hero) [data-reveal] { animation: none !import
 }
 .rr-icons__btn .icon { width: 26px; height: 26px; }
 .rr-icons__btn:hover { border-color: var(--rr-green); }
-.rr-tones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.rr-tones { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 6px; }
 .rr-tones__btn { font: inherit; font-size: 13px; font-weight: 600; padding: 10px 6px; cursor: pointer; border-radius: 10px; border: 1px solid var(--rr-line); background: #fff; color: var(--rr-ink); }
 .rr-tones__btn--green { background: var(--rr-green); color: #fff; }
+.rr-tones__btn--cream { background: #f9f6ee; }
 .rr-tones__btn--gold { background: #fbf1dc; }
 .rr-tones__btn--dark { background: #333; color: #fff; }
 :is(.rr-icons__btn, .rr-tones__btn)[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--rr-green); }
+
+/* --- Sections: a + between them, and buttons on the added ones ------------------------------- */
+.rr-sections { z-index: 44; }
+.rr-slot {
+  position: absolute; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit;
+  display: grid; place-items: center; pointer-events: none;
+}
+.rr-slot::before { content: ""; position: absolute; left: 24px; right: 24px; top: 17px; border-top: 2px dashed var(--rr-green); opacity: 0; transition: opacity .12s; }
+.rr-slot__pill {
+  position: relative; pointer-events: auto; display: flex; align-items: center; height: 36px; padding: 0 9px; border-radius: 999px;
+  font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; color: #fff; background: var(--rr-green);
+  border: 2px solid #fff; box-shadow: 0 4px 14px rgba(38, 38, 38, 0.24);
+}
+.rr-slot--beside .rr-slot__pill { justify-self: start; margin-left: var(--x); }
+.rr-slot__plus { width: 14px; text-align: center; font-size: 20px; font-weight: 500; }
+.rr-slot__label { max-width: 0; overflow: hidden; transition: max-width .16s, margin .16s; }
+.rr-slot:is(:hover, :focus-visible) .rr-slot__pill { background: var(--rr-green-700); }
+.rr-slot:is(:hover, :focus-visible):not(:disabled) .rr-slot__label { max-width: 110px; margin: 0 6px 0 8px; }
+.rr-slot:is(:hover, :focus-visible):not(:disabled)::before { opacity: 1; }
+.rr-slot:focus-visible { outline: none; }
+.rr-slot:focus-visible .rr-slot__pill { outline: 2px solid var(--rr-focus); outline-offset: 2px; }
+.rr-slot:disabled { cursor: default; }
+.rr-slot:disabled .rr-slot__pill { opacity: .45; }
+.rr-section { align-items: center; }
+.rr-section__name { padding: 0 6px 0 12px; font-size: 13px; font-weight: 600; color: var(--rr-muted); }
+.rr-section--hidden { opacity: 1; pointer-events: auto; }
+.rr-section--hidden .rr-section__name { color: #8a5a00; }
+html.rr-editor-on .rr-hidden > .container { opacity: .4; }
+/* The second part of a heading may be empty: a place to click for it, next to the heading. */
+html.rr-editor-on .added:hover h2 [data-edit]:empty:not(.rr-is-editing)::before {
+  content: "+ words in italics"; position: absolute; white-space: nowrap; opacity: .5; font-size: max(.45em, 15px); line-height: 1.2;
+}
+html.rr-editor-on .added h2 [data-edit].rr-is-editing:empty { display: inline-block; min-width: .6em; min-height: 1em; }
+
+.rr-library { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+.rr-library__type {
+  font: inherit; text-align: left; cursor: pointer; background: #fff; color: var(--rr-ink); border: 1px solid var(--rr-line);
+  border-radius: 12px; padding: 10px 10px 14px; display: grid; gap: 4px; align-content: start;
+}
+.rr-library__type:hover { border-color: var(--rr-green); box-shadow: 0 6px 20px rgba(38, 38, 38, 0.12); }
+.rr-library__type:focus-visible { outline: 2px solid var(--rr-focus); outline-offset: 2px; }
+.rr-library__type strong { font-size: 14.5px; font-weight: 600; padding: 6px 4px 0; }
+.rr-library__type span { font-size: 13px; line-height: 1.4; color: var(--rr-muted); padding: 0 4px; }
+.rr-library__drawing { display: block; width: 100%; background: #f9f6ee; border-radius: 8px; }
+.rr-library__drawing .card { fill: #fff; stroke: #e2ddd0; }
+.rr-library__drawing .head { fill: #333; }
+.rr-library__drawing .line { fill: #cfcabd; }
+.rr-library__drawing .accent { fill: var(--rr-green); }
+.rr-library__drawing .gold { fill: var(--rr-gold); }
+.rr-library__drawing .photo { fill: #ece5d6; }
+.rr-library__drawing .hill { fill: #a3b39c; }
+.rr-library__drawing .dark { fill: #333; }
+.rr-library__drawing .pale { fill: #fff; }
+.rr-library__drawing .faint { fill: #808080; }
+.rr-library__drawing .ring { fill: none; stroke: var(--rr-green); stroke-width: 2; }
+.rr-library__drawing .plus { fill: none; stroke: var(--rr-green); stroke-width: 1.6; }
 
 /* --- Fields ------------------------------------------------------------------------------ */
 .rr-field { display: grid; gap: 5px; }
@@ -226,6 +284,10 @@ select.rr-input { cursor: pointer; }
 /* --- Dialogs and toasts ------------------------------------------------------------------ */
 .rr-overlay { position: fixed; inset: 0; z-index: 2147483003; background: rgba(38, 38, 38, 0.4); display: grid; place-items: center; padding: 24px; }
 .rr-dialog { background: #fff; border-radius: 16px; padding: 24px; width: 100%; max-width: 440px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
+.rr-dialog--medium { max-width: 540px; max-height: calc(100vh - 48px); overflow-y: auto; }
+.rr-dialog--wide { max-width: 940px; max-height: calc(100vh - 48px); overflow-y: auto; }
+.rr-dialog .rr-health__list { margin-bottom: 14px; }
+.rr-dialog .rr-health__actions { margin-top: 4px; }
 .rr-dialog h2 { margin: 0 0 10px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
 .rr-dialog p { margin: 0 0 10px; color: #444; }
 .rr-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }

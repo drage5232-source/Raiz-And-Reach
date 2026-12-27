@@ -410,6 +410,32 @@ function tidyItems(type, def, items, touched) {
   });
 }
 
+/**
+ * A copy of an added section, right under it: its settings, texts, photos, buttons and items.
+ * @returns {{ content: object, id: string }} id: the copy's
+ */
+export function duplicateSection(page, content, id) {
+  const { order, sections, lists, keys } = readStructure(page, content);
+  const section = sections.find((s) => s.id === id);
+  if (!section) throw bad("That section isn't there any more.");
+  // The new id of everything in it.
+  const ids = new Map([[id, newId("s")]]);
+  const copyOf = (name) => name.replace(/^[^.]+/, (owner) => ids.get(owner));
+  const change = {
+    sections: { add: [{ id: ids.get(id), type: section.type, options: section.options, hidden: section.hidden }], order: order.flatMap((x) => (x === id ? [x, ids.get(id)] : [x])) },
+    lists: {},
+  };
+  for (const [name, { parent, items }] of lists) {
+    if (!parent || !ids.has(parent.id)) continue;
+    for (const item of items) ids.set(item.id, newId("x"));
+    change.lists[copyOf(name)] = { add: items.map((item) => ({ id: ids.get(item.id), ...item.options })) };
+  }
+  const next = applyStructure(page, content, change).content;
+  for (const part of PARTS)
+    for (const [key, { owner }] of keys[part]) if (ids.has(owner.id) && has(content[part], key)) next[part][copyOf(key)] = structuredClone(content[part][key]);
+  return { content: next, id: ids.get(id) };
+}
+
 /** Whether a page has any of the fields in `change`, so it needs applyStructure. */
 export const changesStructure = (change) => change.sections !== undefined || change.lists !== undefined;
 
@@ -534,14 +560,16 @@ export function restoreStructure(page, content, old) {
 /**
  * What isn't ready for the live site: starter text, placeholder photos, empty or missing texts, a
  * video section without a video. Hidden sections and switched-off fields don't count.
- * @returns {{ id: string, name: string, key: string, kind: "starter" | "empty" | "photo" | "video" | "missing", lang?: "en" | "es" }[]}
+ * section: the added section it is in, if it is in one.
+ * @returns {{ id: string, name: string, key: string, kind: "starter" | "empty" | "photo" | "video" | "missing", lang?: "en" | "es", section?: { id: string, name: string } }[]}
  */
 export function unfinished(page, content) {
   const problems = [];
   const { keys, sections } = readStructure(page, content);
+  const around = (owner) => (owner.parent ? around(owner.parent) : owner.kind === "section" ? { section: { id: owner.id, name: owner.name } } : {});
   for (const part of PARTS)
     for (const [key, { owner, field, shown }] of keys[part]) {
-      const add = (kind, lang) => problems.push({ id: owner.id, name: owner.name, key, kind, ...(lang ? { lang } : {}) });
+      const add = (kind, lang) => problems.push({ id: owner.id, name: owner.name, key, kind, ...(lang ? { lang } : {}), ...around(owner) });
       const value = content[part]?.[key];
       if (!value) add("missing");
       else if (!shown) continue;
@@ -558,6 +586,6 @@ export function unfinished(page, content) {
       }
     }
   for (const s of sections)
-    if (!s.hidden && has(s.options, "video") && !s.options.video) problems.push({ id: s.id, name: s.name, key: s.id, kind: "video" });
+    if (!s.hidden && has(s.options, "video") && !s.options.video) problems.push({ id: s.id, name: s.name, key: s.id, kind: "video", ...around(s) });
   return problems;
 }

@@ -41,7 +41,8 @@ function openHere(ed: Editor, spot: Spot) {
   if (spot === "business") return openBusiness(ed);
   const [kind, key] = [spot.slice(0, spot.indexOf(":")), spot.slice(spot.indexOf(":") + 1)];
   const selector = kind === "image" ? `img[data-edit-image="${CSS.escape(key)}"]` : `[data-edit="${CSS.escape(key)}"]`;
-  const el = document.querySelector<HTMLElement>(selector);
+  // A button's text is part of the button.
+  const el = document.querySelector<HTMLElement>(selector) ?? document.querySelector<HTMLElement>(`[data-edit-button="${CSS.escape(key)}"]`);
   if (!el) return toast("That part isn't shown on this page right now.", "info");
   closePanel();
   el.scrollIntoView({ block: "center", behavior: "smooth" });

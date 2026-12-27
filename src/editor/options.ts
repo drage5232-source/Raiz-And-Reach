@@ -1,32 +1,43 @@
-// The card with an item's options: its icon, its color, whether it's highlighted. What each kind of
-// item has is in api/_lib/sections.js.
+// The card with the options of an item (its icon, its color, whether it's highlighted) or the
+// settings of an added section. What each kind has is in api/_lib/sections.js.
 import { ICON_CHOICES, ITEM_TYPES } from "../../api/_lib/sections.js";
 import { icon } from "../lib/icons";
 import type { Item } from "../lib/pieces";
 import { h, isEditorUi, placeNear, root } from "./ui";
 
 /** Short names, for the button that opens the card. */
-const SHORT: Record<string, string> = { icon: "Icon", tone: "Color", full: "Ring", featured: "Highlight" };
+const SHORT: Record<string, string> = { icon: "Icon", tone: "Color", full: "Ring", featured: "Highlight", button: "Button" };
 /** What the icons show, for tooltips and screen readers. */
 const ICON_NAMES: Record<string, string> = {
   chat: "Chat", audit: "Report", map: "Route", sliders: "Profile", layers: "Calendar", website: "Website", search: "Search", sprout: "Plant",
   heart: "Story", video: "Phone video", globe: "Languages", pin: "Online", phone: "Phone", mail: "Email", clock: "Timer", form: "Form", steps: "Steps",
 };
-const CHOICE_NAMES: Record<string, string> = { plain: "White", green: "Green", gold: "Gold", dark: "Dark" };
+const CHOICE_NAMES: Record<string, string> = { plain: "White", green: "Green", gold: "Gold", dark: "Dark", strip: "Light strip", band: "Dark band" };
 const nameOf = (value: string) => ICON_NAMES[value] ?? CHOICE_NAMES[value] ?? value[0].toUpperCase() + value.slice(1).replace("-", " ");
 
+export type OptionDefs = Record<string, Option>;
 type Option = { kind: string; label: string; default: unknown; values?: string[] };
-const optionsOf = (item: Item) => Object.entries(((ITEM_TYPES as Record<string, { options?: Record<string, Option> }>)[item.type].options ?? {}));
+
+/** An item's options. A card in an added section only has the ones that show in the section's style. */
+export function itemOptions(item: Item): OptionDefs {
+  const all = (ITEM_TYPES as Record<string, { options?: OptionDefs }>)[item.type].options ?? {};
+  if (item.type !== "card") return all;
+  const style = item.parent?.options.style;
+  return Object.fromEntries(Object.entries(all).filter(([name]) => (name === "icon" ? style !== "numbers" : name === "tone" ? style === "colors" : true)));
+}
 
 /** "Icon & color", or nothing when the item has no options. */
 export function optionsLabel(item: Item): string {
-  const names = optionsOf(item).map(([name, def]) => SHORT[name] ?? def.label);
-  return names.map((n, i) => (i ? n.toLowerCase() : n)).join(" & ");
+  const names = Object.entries(itemOptions(item)).map(([name, def], i) => (i ? (SHORT[name] ?? def.label).toLowerCase() : (SHORT[name] ?? def.label)));
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} & ${names.at(-1)}` : names.join("");
 }
 
 interface Target {
-  /** The item as it is now. */
-  item: () => Item | undefined;
+  id: string;
+  label: string;
+  defs: OptionDefs;
+  /** The options as they are now. */
+  now: () => Record<string, unknown> | undefined;
   near: () => Element | undefined;
   set: (options: Record<string, unknown>, group: string) => void;
   /** After closing it with the keyboard. */
@@ -45,18 +56,16 @@ export function closeOptions() {
 
 export function openOptions(target: Target) {
   closeOptions();
-  const item = target.item();
-  const near = target.near();
-  if (!item || !near) return;
-  const group = `options:${item.id}:${Date.now()}`;
+  if (!target.now() || !target.near()) return;
+  const group = `options:${target.id}:${Date.now()}`;
   const updates: (() => void)[] = [];
-  const now = (name: string) => target.item()?.options[name];
+  const now = (name: string) => target.now()?.[name];
   const set = (name: string, value: unknown) => {
     if (now(name) !== value) target.set({ [name]: value }, `${group}:${name}`);
     updates.forEach((update) => update());
   };
 
-  const fields = optionsOf(item).map(([name, def]) => {
+  const fields = Object.entries(target.defs).map(([name, def]) => {
     if (def.kind === "switch") {
       const box = h("input", { type: "checkbox", onchange: () => set(name, box.checked) });
       updates.push(() => { box.checked = now(name) === true; });
@@ -70,7 +79,7 @@ export function openOptions(target: Target) {
       updates.push(() => b.setAttribute("aria-pressed", String(now(name) === value)));
       return b;
     });
-    return h("div", { class: "rr-field", role: "group", "aria-label": def.label }, h("span", { class: "rr-field__label" }, def.label), h("div", { class: def.kind === "icon" ? "rr-icons" : "rr-tones" }, ...buttons));
+    return h("div", { class: "rr-field", role: "group", "aria-label": def.label }, h("span", { class: "rr-field__label" }, def.label), h("div", { class: def.kind === "icon" ? "rr-icons" : "rr-tones", style: def.kind === "icon" ? undefined : `--n:${values.length}` }, ...buttons));
   });
   updates.forEach((update) => update());
 
@@ -80,7 +89,7 @@ export function openOptions(target: Target) {
   };
   const card = h(
     "div",
-    { class: "rr-card", role: "dialog", "aria-label": optionsLabel(item) },
+    { class: "rr-card", role: "dialog", "aria-label": target.label },
     ...fields,
     h("div", { class: "rr-card__actions" }, h("button", { class: "rr-btn rr-btn--primary", type: "button", onclick: finish }, "Done")),
   );

@@ -2,16 +2,17 @@
 // every item buttons to move it, change its icon or other options, and delete it. The buttons lie
 // over the page, not in it: the page stays exactly what the build makes, and is redrawn by the same
 // code (src/lib/sections/render.ts) whenever a list changes.
-import { applyStructure, newId, readStructure, renumber } from "../../api/_lib/structure.js";
-import { readPage, type Item } from "../lib/pieces";
+import { newId, readStructure } from "../../api/_lib/structure.js";
+import { readPage, type AddedSectionItem, type Item } from "../lib/pieces";
 import { drawList } from "../lib/sections/render";
 import type { PageKey } from "../lib/site";
 import { finishButtonEditing } from "./buttons";
+import { bin, changeStructure, point, settle, skeletons, toElements } from "./draw";
 import type { Editor } from "./editor";
 import { openPhoto } from "./images";
-import { mergeLayout, splitContent } from "./layout";
 import type { SequenceChange } from "./model";
-import { closeOptions, openOptions, optionsLabel } from "./options";
+import { closeOptions, itemOptions, openOptions, optionsLabel } from "./options";
+import { placeSections, sectionEl, startSections, syncSections } from "./sections";
 import { editText, finishTextEditing } from "./text";
 import { closePanel, h, root, toast } from "./ui";
 
@@ -35,6 +36,17 @@ const PLACES: Record<string, Place> = {
   lines: { selector: ".price-card__incl ul", upDown: true, small: true },
   paragraphs: { selector: ".faq-a__inner", upDown: true, small: true },
 };
+/** The same for the lists of an added section. */
+const SECTION_PLACES: Record<string, Place> = {
+  paragraphs: { selector: ".text-block__body, .consult-feature__text", upDown: true, small: true },
+  cards: { selector: ".features" },
+  steps: { selector: ".steps" },
+  stats: { selector: ".stats" },
+  photos: { selector: ".roots-gallery" },
+  questions: { selector: ".faq-list", upDown: true },
+};
+/** The page's own element, not one like it in an added section. */
+const ownEl = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((el) => !el.closest(".added"));
 /** The full circle of a number's ring (see .stat__ring in styles.css). */
 const RING = 402;
 /** How long an item's buttons stay after the mouse leaves it, to get to them. */
@@ -68,6 +80,7 @@ const moved = new ResizeObserver(() => placeSoon());
 
 export function startItems(editor: Editor) {
   ed = editor;
+  startSections(ed);
   // Before the toolbar, so the Tab key comes here first.
   root.prepend(layer);
   document.addEventListener("pointerover", (e) => showFor(e.target as Element | null));
@@ -80,21 +93,16 @@ export function startItems(editor: Editor) {
 
 // --- Keeping the page in step with the content ------------------------------------------------
 
-/** What the page's lists look like, apart from texts and photos: when it changes, they're redrawn. */
-const shapeOf = (structure: any) => JSON.stringify([...structure.lists].map(([name, l]) => [name, l.items.map((i: Item) => [i.id, i.options])]));
-
-/** Tags, classes, icons and which content goes where; not the texts, photos and links themselves. */
-function skeleton(el: Element): string {
-  if (el.tagName.toLowerCase() === "svg") return el.innerHTML;
-  const cls = [...el.classList].filter((c) => !/^(is-|rr-)/.test(c)).join(" ");
-  const { edit, editImage, editButton } = (el as HTMLElement).dataset;
-  const inside = edit !== undefined ? "" : [...el.children].map(skeleton).join("");
-  return `<${el.tagName} ${cls}|${edit ?? ""}|${editImage ?? ""}|${editButton ?? ""}>${inside}</>`;
-}
-const skeletons = (el: ParentNode) => [...el.children].map(skeleton).join("");
+/** What the page's sections and lists look like, apart from texts and photos: when it changes, they're redrawn. */
+const shapeOf = (structure: any) =>
+  JSON.stringify([
+    structure.order,
+    structure.sections.map((s: AddedSectionItem) => [s.id, s.options, s.hidden]),
+    [...structure.lists].map(([name, l]) => [name, l.items.map((i: Item) => [i.id, i.options])]),
+  ]);
 
 /**
- * Redraw the lists that aren't on the page as they are in the content: after adding, moving or
+ * Redraw the added sections and the lists that aren't on the page as they are in the content: after adding, moving or
  * deleting, Undo, a restore, or when a saved draft isn't live yet. `fill` puts in the draft's
  * photos and links before anything is shown.
  */
@@ -107,39 +115,28 @@ export function syncItems(fill: (scope: ParentNode) => void) {
   finishButtonEditing(true);
   drawn = shape;
   const c = readPage(ed.current, ed.page as PageKey, ed.lang);
+  syncSections(c, structure, fill);
   for (const [name, list] of structure.lists) {
     if (list.parent) continue;
-    const el = PLACES[name] && document.querySelector(PLACES[name].selector);
+    const el = PLACES[name] && ownEl(PLACES[name].selector);
     if (!el) continue;
-    // In a template nothing loads yet, so photos that aren't published don't give errors.
-    const next = document.createElement("template");
-    next.innerHTML = drawList(c, name);
-    if (skeletons(next.content) === skeletons(el)) continue;
-    settle(next.content);
-    fill(next.content);
-    el.replaceChildren(next.content);
+    const next = toElements(drawList(c, name));
+    if (skeletons(next) === skeletons(el)) continue;
+    settle(next);
+    fill(next);
+    el.replaceChildren(next);
   }
   build(structure);
 }
 
-/** While editing everything is shown at once: no fading in, every answer open, no counting up. */
-export function settle(scope: ParentNode) {
-  scope.querySelectorAll("[data-reveal]").forEach((el) => el.classList.add("is-in"));
-  scope.querySelectorAll(".faq-item").forEach((el) => {
-    el.classList.add("is-open");
-    el.querySelector(".faq-q")?.setAttribute("aria-expanded", "true");
-  });
-  scope.querySelectorAll("[data-stat]").forEach((el) => el.setAttribute("data-static", ""));
-}
-
 /** Fill each number's ring up to its number, also while it's being changed. */
 export function drawRings() {
-  const stats = lists.find((l) => l.type === "stat");
-  stats?.items.forEach((item, i) => {
-    const bar = stats.el.children[i]?.querySelector<SVGElement>(".bar");
-    const n = item.options.full ? 100 : parseInt(ed.current.text[`${item.id}.value`]?.[ed.lang] ?? "", 10) || 0;
-    if (bar) bar.style.strokeDashoffset = String(RING - (RING * Math.min(n, 100)) / 100);
-  });
+  for (const stats of lists.filter((l) => l.type === "stat"))
+    stats.items.forEach((item, i) => {
+      const bar = stats.el.children[i]?.querySelector<SVGElement>(".bar");
+      const n = item.options.full ? 100 : parseInt(ed.current.text[`${item.id}.value`]?.[ed.lang] ?? "", 10) || 0;
+      if (bar) bar.style.strokeDashoffset = String(RING - (RING * Math.min(n, 100)) / 100);
+    });
 }
 
 // --- The buttons ------------------------------------------------------------------------------
@@ -151,9 +148,9 @@ function build(structure: any) {
   lists = [];
   bars = [];
   const find = (name: string, parent: Element | null) => {
-    const place = PLACES[name.slice(name.lastIndexOf(".") + 1)];
     const def = structure.lists.get(name);
-    const box = place && (parent ?? document).querySelector<HTMLElement>(place.selector);
+    const place = (def.parent?.kind === "section" ? SECTION_PLACES : PLACES)[name.slice(name.lastIndexOf(".") + 1)];
+    const box = place && (parent ? parent.querySelector<HTMLElement>(place.selector) : ownEl(place.selector));
     if (!box) return;
     const el = box.querySelector<HTMLElement>(":scope > ul") ?? box; // an answer of several parts
     const list: List = { name, place, def: def.def, type: def.def.item, label: nameOf(def.def.item), items: def.items, el };
@@ -171,23 +168,22 @@ function build(structure: any) {
     list.add = addButton(list);
     layer.append(list.add);
   };
-  for (const [name, list] of structure.lists) if (!list.parent) find(name, null);
+  for (const [name, list] of structure.lists) {
+    if (!list.parent) find(name, null);
+    else if (list.parent.kind === "section") find(name, sectionEl(list.parent.id));
+  }
+  // A section can also change height without its lists (longer text): the "+" under it follows.
+  for (const el of document.querySelectorAll("#main > section")) moved.observe(el);
   placeAll();
   drawRings();
   if (focused) focusOn(focused.item, focused.what);
 }
 
 const NAMES: Record<string, string> = {
-  home_card: "Card", value: "Card", feature: "Card", photo: "Photo", stat: "Number", step: "Step", plan: "Plan",
+  home_card: "Card", card: "Card", value: "Card", feature: "Card", photo: "Photo", stat: "Number", step: "Step", plan: "Plan",
   question: "Question", paragraph: "Paragraph", line: "Line",
 };
 const nameOf = (type: string) => NAMES[type] ?? "Item";
-
-const bin = () => {
-  const t = document.createElement("template");
-  t.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
-  return t.content;
-};
 
 function barFor(list: List, item: Item, i: number): HTMLElement {
   const { label, items, def } = list;
@@ -208,14 +204,17 @@ function barFor(list: List, item: Item, i: number): HTMLElement {
   );
 }
 
+/** Whether a list is inside an item (the lines of a plan). An added section's lists are like the page's own. */
+const inItem = (list: List) => Boolean(list.items[0]?.parent && "list" in list.items[0].parent);
+
 function addButton(list: List): HTMLButtonElement {
   const { label, items, def } = list;
   const full = items.length >= def.max;
-  const parent = items[0]?.parent;
+  const inner = inItem(list);
   return h(
     "button",
     {
-      class: `rr-add${list.place.small ? " rr-add--small" : ""}${parent ? " rr-add--inner" : ""}`,
+      class: `rr-add${list.place.small ? " rr-add--small" : ""}${inner ? " rr-add--inner" : ""}`,
       type: "button", "data-list": list.name, disabled: full,
       title: full ? `There can be up to ${def.max} here` : undefined,
       onclick: () => add(list),
@@ -239,8 +238,12 @@ function placeAll() {
     // Lines: right under the last one, not under the space around them.
     const bottom = place.small ? (el.lastElementChild ?? el).getBoundingClientRect().bottom : r.bottom;
     add.style.top = `${bottom + window.scrollY + (place.small ? 4 : 16)}px`;
-    add.style.left = `${(place.small ? r.left : r.left + r.width / 2) + window.scrollX}px`;
+    // Lines that are centered have it in the middle, like the other lists.
+    const middle = !place.small || getComputedStyle(el).textAlign === "center";
+    add.classList.toggle("rr-add--middle", middle);
+    add.style.left = `${(middle ? r.left + r.width / 2 : r.left) + window.scrollX}px`;
   }
+  placeSections(lists.flatMap((l) => (l.add && !inItem(l) ? [l.add.getBoundingClientRect()] : [])));
 }
 
 function placeBar({ target, list, el }: Bar) {
@@ -289,37 +292,17 @@ function focusOn(item: string, what: string) {
 
 // --- What they do -----------------------------------------------------------------------------
 
-/** Change one list, as one step to undo (or part of the step `group`). Steps are numbered again. */
-export function changeList(name: string, change: SequenceChange, group?: string) {
-  finishTextEditing();
-  finishButtonEditing(true);
-  const { page, layout } = splitContent(ed.current);
-  const next = renumber(ed.page, applyStructure(ed.page, page, { lists: { [name]: change } }).content);
-  ed.change((c) => {
-    for (const key of ["order", "sections", "lists"] as const) delete c[key];
-    Object.assign(c, mergeLayout(next, layout));
-  }, group);
-  ed.render();
-}
+/** Change one list, as one step to undo (or part of the step `group`). */
+const changeList = (name: string, change: SequenceChange, group?: string) => changeStructure(ed, { lists: { [name]: change } }, group);
 
 const itemEl = (id: string) => bars.find((b) => b.item.id === id)?.target;
-
-/** Bring an item into view if it isn't, and mark it for a moment. */
-function point(id: string) {
-  const el = itemEl(id);
-  if (!el) return;
-  const r = el.getBoundingClientRect();
-  if (r.top < 110 || r.bottom > window.innerHeight - 90) el.scrollIntoView({ block: r.height > window.innerHeight - 200 ? "start" : "center", behavior: "smooth" });
-  el.classList.add("rr-flash");
-  setTimeout(() => el.classList.remove("rr-flash"), 1400);
-}
 
 function add(list: List) {
   closeOptions();
   closePanel();
   const id = newId("x");
   changeList(list.name, { add: [{ id }], order: [...list.items.map((x) => x.id), id] });
-  point(id);
+  point(itemEl(id));
   const el = itemEl(id);
   if (!el) return;
   if (list.type === "photo") return openPhoto(id);
@@ -334,7 +317,7 @@ function move(list: List, from: number, by: -1 | 1) {
   const [id] = order.splice(from, 1);
   order.splice(from + by, 0, id);
   changeList(list.name, { order, moved: true });
-  point(id);
+  point(itemEl(id));
 }
 
 function remove(list: List, i: number) {
@@ -351,8 +334,12 @@ function remove(list: List, i: number) {
 function showOptions(item: Item) {
   finishTextEditing();
   finishButtonEditing(true);
+  const now = () => bars.find((b) => b.item.id === item.id)?.item;
   openOptions({
-    item: () => bars.find((b) => b.item.id === item.id)?.item,
+    id: item.id,
+    label: optionsLabel(item),
+    defs: itemOptions(item),
+    now: () => now()?.options,
     near: () => itemEl(item.id),
     set: (options, group) => changeList(item.list, { set: { [item.id]: options } }, group),
     closed: () => focusOn(item.id, "options"),

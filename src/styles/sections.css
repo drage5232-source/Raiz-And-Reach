@@ -48,3 +48,40 @@
   .roots-gallery__c:last-child { grid-column: 2; grid-row: 2; }
   .roots-gallery > :nth-child(n + 5):nth-child(odd):last-child { grid-column: 1 / -1; }
 }
+
+/* --- Added sections (drawn by src/lib/sections/render.ts, from the designs in styles.css) --- */
+/* Bold words: readable on the dark step cards, and with their spaces in the small label. */
+.step strong { color: #fff; }
+.added .eyebrow { display: inline-block; }
+.added__narrow { max-width: 832px; margin: 0 auto; }
+.section-head__intro { max-width: 640px; margin: 20px auto 0; font-size: 17px; color: var(--muted); }
+.section-head__aside p { font-size: 17px; }
+.added .card__num { color: var(--gold-text); font-size: 14px; }
+.added .consult-strip { margin-top: 0; }
+.consult-strip__intro { margin-top: 8px; color: var(--muted); }
+
+.text-block { text-align: center; }
+.text-block > .eyebrow { margin-bottom: 20px; }
+.text-block__body { max-width: 680px; margin: 26px auto 0; font-size: 18px; line-height: 1.65; color: var(--muted); }
+.text-block .btn { margin-top: 34px; }
+.text-block--left { text-align: left; }
+.text-block--left .text-block__body { margin-left: 0; }
+.consult-feature__text { margin-bottom: 30px; }
+.consult-feature__text:last-child { margin-bottom: 0; }
+.consult-feature__text p { margin-bottom: 1em; }
+.consult-feature__text p:last-child { margin-bottom: 0; }
+
+/* On a dark panel: light text, but not inside the white cards and questions on it. */
+.added .panel-dark :is(.section-head__intro, .section-head__aside, .text-block__body, .split > div:first-child > p) { color: var(--muted-light); }
+.added .panel-dark :is(.section-head, .text-block, .split > div:first-child) strong, .added .card--dark strong { color: #fff; }
+.added .panel-dark :is(.card, .faq-item):not(.card--green, .card--dark) { color: var(--ink); }
+.added .card--dark .consult-feature__text p { color: var(--muted-light); }
+.added .card--green p { color: rgba(255, 255, 255, 0.92); }
+.added .card--green :is(.link-arrow, .card__num) { color: #fff; }
+.added .panel-dark .card--dark { border-color: rgba(255, 255, 255, 0.16); }
+
+@media (max-width: 680px) {
+  .text-block__body { font-size: 17px; }
+  .added .consult-strip { padding: 26px; }
+  .added .consult-feature__media { min-height: 300px; }
+}

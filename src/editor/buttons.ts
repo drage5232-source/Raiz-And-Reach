@@ -4,6 +4,7 @@ import type { Editor } from "./editor";
 import { isValidLink } from "../lib/links";
 import { SERVICE_MENU, STRINGS } from "../lib/site";
 import { LANG_NAMES, PAGE_NAMES } from "./model";
+import { sectionTargets } from "./sections";
 import { field, h, isEditorUi, placeNear, root, toast } from "./ui";
 
 const OTHER = "other";
@@ -77,17 +78,22 @@ function begin(el: HTMLElement) {
       },
     });
 
+  // The page's own places, and the sections added to this page.
+  const added = sectionTargets();
+  const targets = added.length ? [...TARGETS, { group: "Added on this page", items: added }] : TARGETS;
+  const known = (link: string) => KNOWN.has(link) || added.some(([x]) => x === link);
+
   // "Goes to": the site's pages and sections, the current link if it's something else, or another website.
   const current = button.link;
-  const custom = !KNOWN.has(current) && !/^(https?:|mailto:|tel:)/i.test(current);
+  const custom = !known(current) && !/^(https?:|mailto:|tel:)/i.test(current);
   const select = h(
     "select",
     { class: "rr-input" },
-    ...TARGETS.map((t) => h("optgroup", { label: t.group }, ...t.items.map(([link, label]) => h("option", { value: link }, label)))),
+    ...targets.map((t) => h("optgroup", { label: t.group }, ...t.items.map(([link, label]) => h("option", { value: link }, label)))),
     custom ? h("option", { value: current }, `This page's link (${current})`) : null,
     h("option", { value: OTHER }, "Another website…"),
   );
-  select.value = KNOWN.has(current) || custom ? current : OTHER;
+  select.value = known(current) || custom ? current : OTHER;
 
   const error = h("span", { class: "rr-field__error", role: "alert" });
   const urlInput = h("input", { type: "url", class: "rr-input", placeholder: "https://…", spellcheck: "false" });

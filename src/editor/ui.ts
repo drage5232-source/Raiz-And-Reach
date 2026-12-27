@@ -35,34 +35,54 @@ export function toast(message: string, kind: "ok" | "error" | "info" = "ok", ms 
   }, ms);
 }
 
+/** A window over the page. Escape or a click outside closes it. The Tab key stays inside. */
+export function dialog(title: string, body: (string | Node)[], opts: { wide?: boolean; medium?: boolean; onClose?: () => void } = {}) {
+  const before = document.activeElement as HTMLElement | null;
+  const close = () => {
+    if (!overlay.isConnected) return;
+    overlay.remove();
+    document.removeEventListener("keydown", onKey, true);
+    if (before?.isConnected) before.focus({ preventScroll: true });
+    opts.onClose?.();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      close();
+    } else if (e.key === "Tab") {
+      const all = [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled)")];
+      const at = all.indexOf(document.activeElement as HTMLElement);
+      if (at < 0 || at === (e.shiftKey ? 0 : all.length - 1)) {
+        e.preventDefault();
+        all.at(e.shiftKey ? -1 : 0)?.focus();
+      }
+    }
+  };
+  const overlay = h(
+    "div",
+    { class: "rr-overlay", onclick: (e: Event) => e.target === overlay && close() },
+    h(
+      "div",
+      { class: `rr-dialog${opts.wide ? " rr-dialog--wide" : opts.medium ? " rr-dialog--medium" : ""}`, role: "dialog", "aria-modal": "true", "aria-label": title },
+      h("h2", {}, title),
+      ...body.map((b) => (typeof b === "string" ? h("p", {}, b) : b)),
+    ),
+  );
+  root.append(overlay);
+  document.addEventListener("keydown", onKey, true);
+  overlay.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+  return { close };
+}
+
 /** A yes/no dialog. Resolves true when confirmed. */
 export function confirmDialog(opts: { title: string; body: (string | Node)[]; confirm: string; danger?: boolean }): Promise<boolean> {
   return new Promise((resolve) => {
-    const close = (ok: boolean) => {
-      overlay.remove();
-      document.removeEventListener("keydown", onKey, true);
-      resolve(ok);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        close(false);
-      }
-    };
-    const ok = h("button", { class: `rr-btn ${opts.danger ? "rr-btn--danger" : "rr-btn--primary"}`, onclick: () => close(true) }, opts.confirm);
-    const overlay = h(
-      "div",
-      { class: "rr-overlay", onclick: (e: Event) => e.target === overlay && close(false) },
-      h(
-        "div",
-        { class: "rr-dialog", role: "dialog", "aria-modal": "true", "aria-label": opts.title },
-        h("h2", {}, opts.title),
-        ...opts.body.map((b) => (typeof b === "string" ? h("p", {}, b) : b)),
-        h("div", { class: "rr-dialog__actions" }, h("button", { class: "rr-btn", onclick: () => close(false) }, "Cancel"), ok),
-      ),
-    );
-    root.append(overlay);
-    document.addEventListener("keydown", onKey, true);
+    let answer = false;
+    const ok = h("button", { class: `rr-btn ${opts.danger ? "rr-btn--danger" : "rr-btn--primary"}`, onclick: () => { answer = true; close(); } }, opts.confirm);
+    const { close } = dialog(opts.title, [
+      ...opts.body,
+      h("div", { class: "rr-dialog__actions" }, h("button", { class: "rr-btn", onclick: () => close() }, "Cancel"), ok),
+    ], { onClose: () => resolve(answer) });
     ok.focus();
   });
 }

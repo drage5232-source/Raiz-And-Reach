@@ -1,6 +1,6 @@
 // The site editor: loaded by BaseLayout only for logged-in editors (log in at /admin).
 // Click text to type, click a photo to replace it, click a button to change its text or link,
-// add, move and delete the items of a list (items.ts),
+// add, move and delete the items of a list (items.ts) and whole sections (sections.ts),
 // SEO and History panels, Save draft, Publish. The header and footer are edited on every page
 // (see layout.ts); their phone, email and social links open Business settings.
 // Inlined, not linked: a linked stylesheet would be added to every page for every visitor.
@@ -14,7 +14,8 @@ import { openHealth } from "./health";
 import { checkCustomSchema, SCHEMA_OVERRIDE_MAX } from "../../api/_lib/custom-schema.js";
 import { startButtons, finishButtonEditing } from "./buttons";
 import { startImages } from "./images";
-import { drawRings, settle, startItems, syncItems } from "./items";
+import { settle } from "./draw";
+import { drawRings, startItems, syncItems } from "./items";
 import { opensNewTab, resolveLink } from "../lib/links";
 import { openHistory } from "./history";
 import { isEmptyPatch, LAYOUT, mergeLayout, splitContent, splitPatch, type LayoutContent } from "./layout";
@@ -22,6 +23,7 @@ import { closeOptions } from "./options";
 import { openSeo } from "./seo";
 import { brandHtml } from "../lib/text";
 import { startText, finishTextEditing } from "./text";
+import { openUnfinished } from "./unfinished";
 import { closePanel, confirmDialog, h, root, toast } from "./ui";
 
 /** Shared editor state, handed to the text, photo, SEO and history parts. */
@@ -288,14 +290,19 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
       ],
       confirm: "Publish",
     });
-    if (!ok) return;
+    if (ok) await putLive();
+  }
+
+  /** Publish what is saved. */
+  async function putLive() {
     publishBtn.disabled = true;
     publishBtn.textContent = "Publishing…";
     try {
       await api.publish();
       toast("Published! The live website will show your changes in about 1 to 2 minutes.", "ok", 8000);
     } catch (err) {
-      ed.handleError(err);
+      if (err instanceof ApiError && err.problems?.length) openUnfinished(ed, err.problems, putLive);
+      else ed.handleError(err);
     } finally {
       publishBtn.textContent = "Publish";
       await ed.refreshStatus();
@@ -387,7 +394,7 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA");
 
-/** Put the content into the page: its lists, every marked text, photo and button, and the tab title. */
+/** Put the content into the page: its added sections, its lists, every marked text, photo and button, and the tab title. */
 function render(ed: Editor, skip?: Element) {
   syncItems((scope) => fill(ed, scope));
   fill(ed, document, skip);

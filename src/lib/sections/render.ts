@@ -78,6 +78,14 @@ const stat: DrawItem = (c, { id, options }, i) => {
 const feature: DrawItem = (c, { id, options }, i) =>
   `<article${attrs({ class: "card", "data-reveal": true, style: delay(i, 3) })}>${tile(options.icon, i % 2 === 1)}${drawText(c, `${id}.title`, { as: "h3", class: "h3" })}${drawText(c, `${id}.text`, { as: "p" })}</article>`;
 
+/** A card of an added section, in the style chosen for the section: with icons, numbers or colors. */
+const card: DrawItem = (c, { id, options, parent }, i) => {
+  const style = parent?.options.style ?? "icons";
+  const top = style === "numbers" ? `<span class="card__num">${two(i + 1)}.</span>` : tile(options.icon, style === "icons" && i % 2 === 1);
+  const button = options.button ? drawButton(c, `${id}.button`, { class: "link-arrow", context: c.text(`${id}.title`) }) : "";
+  return `<article${attrs({ class: `card${style === "colors" ? TONES[options.tone] : ""}`, "data-reveal": true, style: delay(i, 3) })}>${top}${drawText(c, `${id}.title`, { as: "h3", class: "h3" })}${drawText(c, `${id}.text`, { as: "p" })}${button}</article>`;
+};
+
 const service: DrawItem = (c, item, i) => {
   const { id, options } = item;
   const text = `${drawText(c, `${id}.title`, { as: "h3", class: "h3" })}${drawText(c, `${id}.text`, { as: "p" })}${drawText(c, `${id}.who`, { as: "div", class: "service-item__who" })}`;
@@ -121,7 +129,7 @@ const footerLink: DrawItem = (c, { id, builtin }) =>
 
 /** How each kind of item is drawn. */
 const ITEMS: Record<string, DrawItem> = {
-  home_card: homeCard, value, photo, stat, feature, service, step, plan, question, paragraph, line: checkedLine, footer_link: footerLink,
+  home_card: homeCard, card, value, photo, stat, feature, service, step, plan, question, paragraph, line: checkedLine, footer_link: footerLink,
 };
 /** Lists that look different from others with the same kind of item. */
 const LISTS: Record<string, DrawItem> = {
@@ -139,14 +147,71 @@ export function drawItem(c: Pieces, item: Item): string {
 /** Every item of a list, in order. */
 export const drawList = (c: Pieces, name: string): string => c.list(name).map((item) => drawItem(c, item)).join("");
 
-/** How each kind of added section is drawn. None yet: they come with the "+ Add section" button. */
-const SECTIONS: Record<string, (c: Pieces, section: AddedSectionItem) => string> = {};
+// --- Added sections ---------------------------------------------------------------------------
 
-/** An added section; nothing for a hidden one, which isn't on the live page. */
-export function drawSection(c: Pieces, id: string): string {
+type DrawSection = (c: Pieces, section: AddedSectionItem) => string;
+
+/** The section around `inner`. A dark one is a rounded panel, like "How Do We Start?" on Services. */
+function around(section: AddedSectionItem, inner: string, { background = section.options.background, narrow = false }: { background?: string; narrow?: boolean } = {}) {
+  const dark = background === "dark";
+  const content = dark ? `<div class="panel-dark on-dark">${narrow ? `<div class="added__narrow">${inner}</div>` : inner}</div>` : inner;
+  return `<section class="section section--tight added${background === "white" ? " section--paper" : ""}" id="${section.id}" aria-labelledby="${section.id}-title"><div class="container${narrow && !dark ? " container--narrow" : ""}">${content}</div></section>`;
+}
+
+const eyebrow = (c: Pieces, { id, options }: AddedSectionItem, more: Record<string, unknown> = {}) => (options.eyebrow ? drawText(c, `${id}.eyebrow`, { class: "eyebrow", ...more }) : "");
+/** The second part is in the serif font, and may be empty. */
+const heading = (c: Pieces, { id }: AddedSectionItem, cls = "h2") => `<h2 class="${cls}" id="${id}-title">${drawText(c, `${id}.title`)} ${drawText(c, `${id}.title_accent`, { class: "serif" })}</h2>`;
+const intro = (c: Pieces, { id, options }: AddedSectionItem, cls?: string) => (options.intro ? drawText(c, `${id}.intro`, { as: "p", class: cls }) : "");
+
+/** Small label, heading and introduction above a list: centered, or at the left with the introduction beside it. */
+function head(c: Pieces, section: AddedSectionItem, align = "center") {
+  if (align === "left") {
+    const aside = intro(c, section);
+    return `<div class="section-head"><div class="section-head__title" data-reveal>${eyebrow(c, section)}${heading(c, section)}</div>${aside && `<div class="section-head__aside" data-reveal>${aside}</div>`}</div>`;
+  }
+  return `<div class="section-head section-head--center" data-reveal><div class="section-head__title">${eyebrow(c, section)}${heading(c, section)}${intro(c, section, "section-head__intro")}</div></div>`;
+}
+
+const textSection: DrawSection = (c, s) => {
+  const dark = s.options.background === "dark";
+  const button = s.options.button ? drawButton(c, `${s.id}.button`, { class: `btn ${dark ? "btn--gold" : "btn--green"}` }) : "";
+  return around(s, `<div class="text-block${s.options.align === "left" ? " text-block--left" : ""}" data-reveal>${eyebrow(c, s)}${heading(c, s)}<div class="text-block__body">${drawList(c, `${s.id}.paragraphs`)}</div>${button}</div>`, { narrow: true });
+};
+
+/** A photo and a card with the text, side by side. Dark is only the card: the photo needs no panel around it. */
+const textPhoto: DrawSection = (c, s) => {
+  const dark = s.options.background === "dark";
+  const left = s.options.photo_side === "left";
+  const photo = `<div class="consult-feature__media" data-reveal>${drawImage(c, `${s.id}.photo`, { loading: "lazy", sizes: "(max-width: 960px) 100vw, 570px" })}</div>`;
+  const button = s.options.button ? drawButton(c, `${s.id}.button`, { class: `btn ${dark ? "btn--gold" : "btn--dark"}` }) : "";
+  const text = `<div class="card consult-feature__body${dark ? " card--dark on-dark" : ""}" data-reveal>${eyebrow(c, s, { style: "align-self:flex-start" })}${heading(c, s)}<div class="consult-feature__text">${drawList(c, `${s.id}.paragraphs`)}</div>${button}</div>`;
+  return around(s, `<div class="consult-feature">${left ? photo + text : text + photo}</div>`, { background: dark ? "cream" : s.options.background });
+};
+
+/** How each kind of added section is drawn. */
+const SECTIONS: Record<string, DrawSection> = {
+  text: textSection,
+  "text-photo": textPhoto,
+  cards: (c, s) => around(s, `${head(c, s, s.options.align)}<div class="features">${drawList(c, `${s.id}.cards`)}</div>`),
+  steps: (c, s) => around(s, `${head(c, s)}<div class="steps">${drawList(c, `${s.id}.steps`)}</div>`, { background: "dark" }),
+  numbers: (c, s) => around(s, `<div class="split"><div data-reveal>${eyebrow(c, s, { style: "margin-bottom:20px" })}${heading(c, s)}${intro(c, s)}</div><div class="stats stats--four">${drawList(c, `${s.id}.stats`)}</div></div>`),
+  gallery: (c, s) => around(s, `${head(c, s)}<div class="roots-gallery">${drawList(c, `${s.id}.photos`)}</div>`),
+  questions: (c, s) => around(s, `${head(c, s)}<div class="faq-list">${drawList(c, `${s.id}.questions`)}</div>`, { narrow: true }),
+  cta: (c, s) => {
+    if (s.options.style === "band") return around(s, `<div class="text-block" data-reveal>${heading(c, s)}${intro(c, s, "text-block__body")}${drawButton(c, `${s.id}.button`, { class: "btn btn--gold" })}</div>`, { background: "dark", narrow: true });
+    const text = `<div class="consult-strip__text"><div class="consult-strip__icon">${icon("chat")}</div><div>${heading(c, s, "consult-strip__title")}${intro(c, s, "consult-strip__intro")}</div></div>`;
+    return around(s, `<div class="consult-strip" data-reveal>${text}${drawButton(c, `${s.id}.button`, { class: "btn btn--green" })}</div>`, { background: "cream" });
+  },
+};
+
+/** The kinds of section that can be added (the others in api/_lib/sections.js have no design yet). */
+export const DRAWN_SECTIONS = Object.keys(SECTIONS);
+
+/** An added section; nothing for a hidden one, which isn't on the live page. The editor does show those. */
+export function drawSection(c: Pieces, id: string, { showHidden = false } = {}): string {
   const section = c.sections.find((s) => s.id === id);
   if (!section) throw new Error(`Unknown section "${id}"`);
-  if (section.hidden) return "";
+  if (section.hidden && !showHidden) return "";
   const draw = SECTIONS[section.type];
   if (!draw) throw new Error(`No design yet for "${section.type}" sections`);
   return draw(c, section);

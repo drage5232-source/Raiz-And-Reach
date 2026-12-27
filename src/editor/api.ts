@@ -1,13 +1,26 @@
 // Calls to the editor backend (api/*.js).
-import type { PageContent, Patch } from "./model";
+import type { Lang, PageContent, Patch } from "./model";
 import type { SiteSettings } from "../lib/site";
 
 export type { SiteSettings };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public problems?: Problem[]) {
     super(message);
   }
+}
+
+/** Something that has to be finished before publishing (unfinishedPages in api/_lib/content.js). */
+export interface Problem {
+  page: string;
+  /** The added section or item it's in, and what that is called. */
+  id: string;
+  name: string;
+  key: string;
+  kind: "starter" | "empty" | "photo" | "video" | "missing";
+  lang?: Lang;
+  /** The added section around it, if there is one. */
+  section?: { id: string; name: string };
 }
 
 export interface User { name: string; email: string }
@@ -34,7 +47,7 @@ async function call<T>(method: string, path: string, body?: unknown, raw?: { dat
     throw new ApiError(0, "Couldn't reach the server. Check your internet connection and try again.");
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error || `Something went wrong (${res.status}). Please try again.`);
+  if (!res.ok) throw new ApiError(res.status, data.error || `Something went wrong (${res.status}). Please try again.`, data.problems);
   return data as T;
 }
 

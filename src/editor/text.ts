@@ -204,7 +204,9 @@ export function finishTextEditing() {
   const value = ed.current.text[s.key];
   if (!value) return ed.render(); // deleted by someone else in the meantime
   const tidied = { en: tidy(value.en), es: tidy(value.es) };
-  const emptied = (["en", "es"] as const).filter((l) => !tidied[l]);
+  // The italic part of an added section's heading can be left out.
+  const optional = readStructure(ed.page, ed.current).keys.text.get(s.key)?.field.optional;
+  const emptied = (["en", "es"] as const).filter((l) => !tidied[l] && !optional);
   for (const l of emptied) tidied[l] = s.before[l];
   if (tidied.en !== value.en || tidied.es !== value.es) ed.change((c) => { c.text[s.key] = tidied; }, s.group);
   if (emptied.length) toast(`Text can't be empty, so the earlier ${emptied.map((l) => LANG_NAMES[l]).join(" and ")} text was kept.`, "info");

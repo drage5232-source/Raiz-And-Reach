@@ -120,7 +120,9 @@ What editors can add is defined in one place, `api/_lib/sections.js`: the sectio
 
 In the editor every list has **+ Add** at its end, and each item gets buttons under the mouse (or with the Tab key): move, icon and color, delete. They are in `src/editor/items.ts` and `src/editor/options.ts`, and lie over the page instead of in it, so the page stays what the build makes; when a list changes it is redrawn with `src/lib/sections/render.ts`. A new list on a page needs its place in `PLACES` in `items.ts`. `src/styles/sections.css` keeps rows even for any number of items, and does nothing with the number the site was designed with.
 
-Still to come (branch `section-builder`): adding whole sections, and services and footer links, which also have to reach the menu.
+Between all sections of a page there is a **+** that opens the library (`src/editor/library.ts`): eight kinds of section so far. Added sections get buttons to move, duplicate, hide, set up and delete them (`src/editor/sections.ts`); the page's own sections stay where they are, and nothing goes above the top one. A hidden section is kept in the content file but isn't on the built page. How each kind looks is in `SECTIONS` in `src/lib/sections/render.ts` with its styles in `src/styles/sections.css`; a kind without a design there isn't offered, and would stop the build. When publishing is refused, `src/editor/unfinished.ts` lists what is left, with **Go there** and **Hide it and publish**.
+
+Still to come (branch `section-builder`): the other six kinds of section, and services and footer links, which also have to reach the menu.
 
 ### Guide for editors
 

@@ -1,12 +1,6 @@
 ---
 // Social profile icons (footer and contact card). Links come from Business settings
 // (src/content/site.json); profiles left empty there aren't shown.
-import { SETTINGS, SOCIAL_ICONS } from "../lib/site";
-import Icon from "./Icon.astro";
-const links = SOCIAL_ICONS.filter((s) => SETTINGS.social[s.key]);
+import { drawSocials } from "../lib/sections/contact";
 ---
-<div class="socials">
-  {links.map((s) => (
-    <a class={`social--${s.key}`} href={SETTINGS.social[s.key]} target="_blank" rel="noopener" aria-label={s.label}><Icon name={s.icon} /></a>
-  ))}
-</div>
+<Fragment set:html={drawSocials()} />

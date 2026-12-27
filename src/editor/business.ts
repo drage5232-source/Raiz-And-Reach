@@ -18,18 +18,24 @@ const SOCIAL: { key: keyof SiteSettings["social"]; label: string; hint: string }
 ];
 const LANGS: Lang[] = ["en", "es"];
 
+/** The settings the page shows now. */
+let shown: SiteSettings | null = null;
+/** The same for a part of the page that was just drawn (an added contact form). */
+export const previewAgain = (scope: ParentNode) => { if (shown) previewSettings(shown, scope); };
+
 /** Show phone, email and the HoneyBook link from these settings wherever the page shows them (a preview until published). */
-export function previewSettings(s: SiteSettings) {
-  document.querySelectorAll<HTMLAnchorElement>('[data-link-setting="honeybook"]').forEach((a) => { a.href = s.honeybook; });
-  document.querySelectorAll<HTMLFormElement>("form[data-mailto-form]").forEach((f) => {
+export function previewSettings(s: SiteSettings, scope: ParentNode = document) {
+  shown = s;
+  scope.querySelectorAll<HTMLAnchorElement>('[data-link-setting="honeybook"]').forEach((a) => { a.href = s.honeybook; });
+  scope.querySelectorAll<HTMLFormElement>("form[data-mailto-form]").forEach((f) => {
     f.dataset.to = s.email;
     f.action = `mailto:${s.email}`;
   });
-  document.querySelectorAll<HTMLAnchorElement>('[data-setting="phone"]').forEach((a) => {
+  scope.querySelectorAll<HTMLAnchorElement>('[data-setting="phone"]').forEach((a) => {
     setLabel(a, s.phone);
     a.href = phoneHref(s.phone);
   });
-  document.querySelectorAll<HTMLAnchorElement>('[data-setting="email"]').forEach((a) => {
+  scope.querySelectorAll<HTMLAnchorElement>('[data-setting="email"]').forEach((a) => {
     setLabel(a, s.email);
     a.href = `mailto:${s.email}`;
   });

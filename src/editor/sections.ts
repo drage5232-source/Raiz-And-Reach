@@ -9,7 +9,8 @@ import { drawSection } from "../lib/sections/render";
 import { finishButtonEditing } from "./buttons";
 import { bin, changeStructure, point, replacePage, settle, skeleton, toElements } from "./draw";
 import type { Editor } from "./editor";
-import { splitContent } from "./layout";
+import { readLayout } from "../lib/pieces";
+import { splitContent, type LayoutContent } from "./layout";
 import { openLibrary, TYPES } from "./library";
 import type { SequenceChange } from "./model";
 import { closeOptions, openOptions, type OptionDefs } from "./options";
@@ -44,6 +45,11 @@ export function startSections(editor: Editor) {
   root.prepend(layer);
   document.addEventListener("pointerover", (e) => showFor(e.target as Element | null));
   document.documentElement.addEventListener("pointerleave", () => showFor(null));
+  // A video section without a video yet: a click on it asks for the address.
+  document.addEventListener("click", (e) => {
+    const section = (e.target as Element | null)?.closest?.(".video--empty")?.closest(".added");
+    if (section) settings(section.id, ".video-frame");
+  });
 }
 
 export const sectionEl = (id: string) => own.get(id) ?? (document.getElementById(id) as HTMLElement | null);
@@ -54,12 +60,13 @@ export function syncSections(c: Content, structure: any, fill: (scope: ParentNod
   order = structure.order;
   const sections: AddedSectionItem[] = structure.sections;
   for (const el of [...main.querySelectorAll(":scope > .added")]) if (!order.includes(el.id)) el.remove();
+  const layout = readLayout(splitContent(ed.current).layout as LayoutContent, ed.lang);
   let last: Element | null = null;
   for (const id of order) {
     const section = sections.find((s) => s.id === id);
     let el = sectionEl(id);
     if (section) {
-      const drawn = toElements(drawSection(c, id, { showHidden: true }));
+      const drawn = toElements(drawSection(c, id, layout, { showHidden: true }));
       if (!el || skeleton(el) !== skeleton(drawn.firstElementChild!)) {
         settle(drawn);
         fill(drawn);
@@ -127,7 +134,7 @@ function barFor(section: AddedSectionItem): HTMLElement {
     button("down", "↓", "Move down", () => move(id, 1), at === order.length - 1),
     once ? null : button("duplicate", "Duplicate", "Duplicate", () => duplicate(id), order.length - own.size >= MAX_ADDED_SECTIONS),
     button("hide", hidden ? "Show" : "Hide", hidden ? "Show on the website again" : "Hide from the website, but keep it here", () => hide(section)),
-    button("settings", "Settings", "Settings", () => settings(id)),
+    "options" in TYPES[type] ? button("settings", "Settings", "Settings", () => settings(id)) : null,
     button("delete", bin(), "Delete", () => remove(id)),
   );
 }
@@ -195,8 +202,9 @@ function choose(after: string) {
     }
     show(id);
     // Ready to type: the heading, with the starter text selected.
-    const heading = sectionEl(id)?.querySelector<HTMLElement>("h2 [data-edit]");
-    if (heading) editText(heading);
+    const own = `[data-edit^="${id}"]`;
+    const first = sectionEl(id)?.querySelector<HTMLElement>(`h2 ${own}`) ?? sectionEl(id)?.querySelector<HTMLElement>(own);
+    if (first) editText(first);
   });
 }
 
@@ -266,7 +274,14 @@ async function remove(id: string) {
   toast("Section deleted. Undo brings it back.");
 }
 
-function settings(id: string) {
+/** The settings of a section, after bringing it into view. */
+export function openSection(id: string) {
+  show(id);
+  settings(id, sectionEl(id)?.querySelector(".video--empty") ? ".video-frame" : undefined);
+}
+
+/** at: the part of the section to open them at, instead of its buttons. */
+function settings(id: string, at?: string) {
   finishTextEditing();
   finishButtonEditing(true);
   const section = () => bars.find((b) => b.section.id === id)?.section;
@@ -277,7 +292,7 @@ function settings(id: string) {
     label: `${TYPES[type].name} section settings`,
     defs: (SECTION_TYPES as unknown as Record<string, { options?: OptionDefs }>)[type].options ?? {},
     now: () => section()?.options,
-    near: () => bars.find((b) => b.section.id === id)?.el,
+    near: () => (at ? sectionEl(id)?.querySelector(at) ?? undefined : bars.find((b) => b.section.id === id)?.el),
     set: (options, group) => changeStructure(ed, { sections: { set: { [id]: { options } } }, ...(options.style === "colors" ? withColors(id) : {}) }, group),
     closed: () => focusOn(id, "settings"),
   });

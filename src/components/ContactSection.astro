@@ -1,45 +1,13 @@
 ---
 // "Get in touch" form card + dark contact details card, shown near the bottom of most pages.
+// Drawn by drawContact, as the one that can be added at /admin is.
 import { layoutContent } from "../lib/content";
-import { EMAIL, PHONE, PHONE_HREF, type Lang } from "../lib/site";
-import ContactForm from "./ContactForm.astro";
-import Icon from "./Icon.astro";
-import Img from "./Img.astro";
-import Socials from "./Socials.astro";
-import Text from "./Text.astro";
+import { drawContact } from "../lib/sections/contact";
+import type { Lang } from "../lib/site";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
-// Text and logo from src/content/layout.json (editable at /admin); the labels "Online Service" and
-// "Follow Us" are the footer's too, so changing one changes both. Phone, email and social links
-// come from Business settings.
-const L = layoutContent(lang);
-const logo = L.image("contact.logo");
 ---
-<section class="section section--tight" id="get-in-touch">
-  <div class="container">
-    <div class="contact-grid">
-      <div class="card form-card" data-reveal>
-        <h2 class="h2"><Text c={L} k="contact.title" /> <Text c={L} k="contact.title_accent" class="serif" /></h2>
-        <ContactForm lang={lang} />
-      </div>
-      <aside class="info-card" data-reveal style="--d:.1s">
-        <span class="info-card__glow" aria-hidden="true"></span>
-        <div class="info-card__head">
-          <Img c={L} k="contact.logo" class="info-card__logo" sizes={`${Math.ceil((150 * logo.width) / logo.height)}px`} loading="lazy" />
-          <Text c={L} k="label.online_service" as="div" class="info-card__label" />
-        </div>
-        <div class="info-lines">
-          <a class="info-line" href={PHONE_HREF} data-setting="phone"><Icon name="phone" /><span>{PHONE}</span></a>
-          <a class="info-line" href={`mailto:${EMAIL}`} data-setting="email"><Icon name="mail" /><span>{EMAIL}</span></a>
-        </div>
-        <div class="info-card__foot">
-          <Text c={L} k="label.follow_us" as="div" class="info-card__label" />
-          <Socials />
-        </div>
-      </aside>
-    </div>
-  </div>
-</section>
+<Fragment set:html={drawContact(layoutContent(lang))} />

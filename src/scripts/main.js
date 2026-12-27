@@ -56,6 +56,22 @@
     btn.setAttribute('aria-expanded', String(open));
   });
 
+  // YouTube videos: the player, and anything else from YouTube, is only loaded once someone clicks.
+  // One listener for all, like the questions. Opening the link in a new tab still works.
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[data-video]');
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const player = document.createElement('iframe');
+    player.src = `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1&rel=0`;
+    player.title = link.dataset.title;
+    player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    player.referrerPolicy = 'strict-origin-when-cross-origin';
+    player.allowFullscreen = true;
+    link.replaceWith(player);
+    player.focus();
+  });
+
   // Count-up rings (about page)
   const runStat = (el) => {
     const target = Number(el.dataset.value || 0);

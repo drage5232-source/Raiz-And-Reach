@@ -290,8 +290,6 @@ export function applyStructure(page, current, change) {
       fresh.add(id);
       counts.added++;
     }
-    const soon = added.map((id) => SECTION_TYPES[state.sections[id].type]).find((def) => def.soon);
-    if (soon) throw bad(`${soon.name}: this kind of section can't be added yet.`);
     if (added.length && Object.keys(state.sections).length > MAX_ADDED_SECTIONS) throw bad(`A page can have up to ${MAX_ADDED_SECTIONS} added sections.`);
     for (const [id, { options = {}, hidden, ...rest }] of Object.entries(set)) {
       if (base.sections.includes(id)) throw bad("The page's own sections can't be changed or hidden.");

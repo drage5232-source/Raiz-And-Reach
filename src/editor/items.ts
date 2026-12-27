@@ -21,6 +21,8 @@ interface Place {
   selector: string;
   upDown?: boolean;
   small?: boolean;
+  /** Lines in columns: their buttons go at the end of the line, not over the next column. */
+  inside?: boolean;
 }
 const PLACES: Record<string, Place> = {
   cards: { selector: ".bento" },
@@ -43,6 +45,10 @@ const SECTION_PLACES: Record<string, Place> = {
   steps: { selector: ".steps" },
   stats: { selector: ".stats" },
   photos: { selector: ".roots-gallery" },
+  plans: { selector: ".pricing" },
+  lines: { selector: ".checklist", upDown: true, small: true, inside: true },
+  quotes: { selector: ".quotes" },
+  logos: { selector: ".logo-row" },
   questions: { selector: ".faq-list", upDown: true },
 };
 /** The page's own element, not one like it in an added section. */
@@ -181,7 +187,7 @@ function build(structure: any) {
 
 const NAMES: Record<string, string> = {
   home_card: "Card", card: "Card", value: "Card", feature: "Card", photo: "Photo", stat: "Number", step: "Step", plan: "Plan",
-  question: "Question", paragraph: "Paragraph", line: "Line",
+  question: "Question", paragraph: "Paragraph", line: "Line", quote: "Quote", logo: "Logo",
 };
 const nameOf = (type: string) => NAMES[type] ?? "Item";
 
@@ -252,7 +258,7 @@ function placeBar({ target, list, el }: Bar) {
   const height = el.offsetHeight;
   // Lines: just outside, level with the first line of text. Others: on the top edge, at the right.
   const small = list.place.small;
-  const left = small ? r.right + 6 : r.right - width - 14;
+  const left = small ? (list.place.inside ? r.right - width : r.right + 6) : r.right - width - 14;
   const top = small ? r.top + Math.min(r.height, 26) / 2 - height / 2 : list.type === "photo" ? r.top + 12 : r.top - height / 2;
   el.style.left = `${Math.min(left, document.documentElement.clientWidth - width - 8) + window.scrollX}px`;
   el.style.top = `${top + window.scrollY}px`;
@@ -305,7 +311,7 @@ function add(list: List) {
   point(itemEl(id));
   const el = itemEl(id);
   if (!el) return;
-  if (list.type === "photo") return openPhoto(id);
+  if (list.type === "photo" || list.type === "logo") return openPhoto(id);
   // Ready to type: the first text, with the starter text selected.
   const text = el.matches("[data-edit]") ? el : list.type === "stat" ? el.querySelector<HTMLElement>(".stat__value") : el.querySelector<HTMLElement>("h2[data-edit], h3[data-edit], [data-edit]");
   if (text) editText(text);

@@ -5,11 +5,12 @@ import { openBusiness } from "./business";
 import type { Editor } from "./editor";
 import { openPhoto } from "./images";
 import { openSchema } from "./schema-view";
+import { openSection } from "./sections";
 import { openSeo } from "./seo";
 import { closePanel, toast } from "./ui";
 import { url, type Lang, type PageKey } from "../lib/site";
 
-/** "seo", "schema", "business", "image:<key>" or "text:<key>". */
+/** "seo", "schema", "business", "image:<key>", "text:<key>" or "section:<id>" (its settings). */
 export type Spot = string;
 
 export interface Target {
@@ -40,6 +41,10 @@ function openHere(ed: Editor, spot: Spot) {
   if (spot === "schema") return openSchema(ed);
   if (spot === "business") return openBusiness(ed);
   const [kind, key] = [spot.slice(0, spot.indexOf(":")), spot.slice(spot.indexOf(":") + 1)];
+  if (kind === "section" && document.getElementById(key)) {
+    closePanel();
+    return openSection(key);
+  }
   const selector = kind === "image" ? `img[data-edit-image="${CSS.escape(key)}"]` : `[data-edit="${CSS.escape(key)}"]`;
   // A button's text is part of the button.
   const el = document.querySelector<HTMLElement>(selector) ?? document.querySelector<HTMLElement>(`[data-edit-button="${CSS.escape(key)}"]`);

@@ -9,10 +9,7 @@ import { ITEM_TYPES, PAGE_STRUCTURE, SECTION_TYPES } from "../api/_lib/sections.
 import { applyStructure, readStructure, renumber } from "../api/_lib/structure.js";
 
 const { drawItem, drawList, drawSection, DRAWN_SECTIONS } = await import("../src/lib/sections/render.ts");
-
-// The kinds of section still to come are tested like the others, so lift what keeps them out.
-const SOON = Object.keys(SECTION_TYPES).filter((type) => SECTION_TYPES[type].soon);
-for (const type of SOON) delete SECTION_TYPES[type].soon;
+const contact = await import("../src/lib/sections/contact.ts");
 const { readLayout, readPage } = await import("../src/lib/pieces.ts");
 const { buildPageSchema } = await import("../src/lib/schema-core.ts");
 const { attrs, escapeHtml } = await import("../src/lib/html.ts");
@@ -25,6 +22,9 @@ const read = (name, content, lang) => (name === "layout" ? readLayout(content, l
 const settings = JSON.parse(readFileSync(new URL("src/content/site.json", ROOT), "utf8"));
 const count = (html, what) => html.split(what).length - 1;
 const LANGS = ["en", "es"];
+const LAYOUT = Object.fromEntries(LANGS.map((lang) => [lang, readLayout(load("layout"), lang)]));
+/** An added section, as the build draws it. */
+const section = (c, id, more) => drawSection(c, id, LAYOUT[c.lang], more);
 
 /** Every list of the page itself (not those inside an item). */
 const LISTS = NAMES.flatMap((name) => Object.entries(PAGE_STRUCTURE[name].lists).map(([list, def]) => ({ name, list, def })));
@@ -117,10 +117,9 @@ describe("drawing lists", () => {
     const id = "s-aaaaaaa1";
     const add = (hidden, type = "text") => read("home", applyStructure("home", load("home"), { sections: { add: [{ id, type, hidden }], order: ["hero", id, "services", "contact"] } }).content, "en");
     assert.deepEqual(add(true).order, ["hero", id, "services", "contact"]);
-    assert.equal(drawSection(add(true), id), "");
-    assert.ok(drawSection(add(true), id, { showHidden: true }).includes(`id="${id}"`), "the editor shows it");
-    assert.throws(() => drawSection(add(false, "video"), id), /No design yet for "video" sections/);
-    assert.throws(() => drawSection(add(false), "hero"), /Unknown section "hero"/);
+    assert.equal(section(add(true), id), "");
+    assert.ok(section(add(true), id, { showHidden: true }).includes(`id="${id}"`), "the editor shows it");
+    assert.throws(() => section(add(false), "hero"), /Unknown section "hero"/);
   });
 });
 
@@ -129,32 +128,53 @@ describe("added sections", () => {
   const withSection = (page, type, options = {}) => applyStructure(page, load(page), { sections: { add: [{ id, type, options }], order: [PAGE_STRUCTURE[page].sections[0], id] } }).content;
   /** Every combination of a type's choices and switches. */
   const combinations = (options = {}) =>
-    Object.entries(options).reduce((all, [name, o]) => all.flatMap((c) => (o.kind === "choice" ? o.values : [true, false]).map((v) => ({ ...c, [name]: v }))), [{}]);
+    Object.entries(options).reduce((all, [name, o]) => all.flatMap((c) => (o.kind === "choice" ? o.values : o.kind === "youtube" ? ["", "dQw4w9WgXcQ"] : [true, false]).map((v) => ({ ...c, [name]: v }))), [{}]);
 
-  test("the first eight kinds can be added; the ones without a design are marked as still to come", () => {
-    assert.deepEqual(SOON, Object.keys(SECTION_TYPES).filter((type) => !DRAWN_SECTIONS.includes(type)));
-    assert.deepEqual(DRAWN_SECTIONS, ["text", "text-photo", "cards", "steps", "numbers", "gallery", "questions", "cta"]);
+  test("every kind has a design", () => {
+    assert.deepEqual([...DRAWN_SECTIONS].sort(), Object.keys(SECTION_TYPES).sort());
   });
 
   test("each shows exactly the texts, photos and buttons it has, once, with every setting, in both languages", () => {
-    for (const type of DRAWN_SECTIONS)
+    for (const type of DRAWN_SECTIONS) {
+      const page = SECTION_TYPES[type].pages?.[0] ?? "home";
       for (const options of combinations(SECTION_TYPES[type].options)) {
-        const content = withSection("home", type, options);
-        const { keys, owners } = readStructure("home", content);
+        const content = withSection(page, type, options);
+        const { keys, owners } = readStructure(page, content);
         // Cards show their icon or color by the section's style, but never lose a text.
         const mine = (part) => [...keys[part]].filter(([key, k]) => /^[sx]-/.test(key) && owners.has(k.owner.id) && k.shown).map(([key]) => key).sort();
         for (const lang of LANGS) {
-          const html = drawSection(read("home", content, lang), id);
+          const html = section(read(page, content, lang), id);
           const where = `${type} ${JSON.stringify(options)}`;
-          const found = (attr) => [...html.matchAll(new RegExp(` ${attr}="([^"]+)"`, "g"))].map((m) => m[1]).sort();
+          const found = (attr) => [...html.matchAll(new RegExp(` ${attr}="([^"]+)"`, "g"))].map((m) => m[1]).filter((key) => !key.startsWith("layout:")).sort();
           assert.deepEqual(found("data-edit"), mine("text"), where);
           assert.deepEqual(found("data-edit-image"), mine("images"), where);
           assert.deepEqual(found("data-edit-button"), mine("buttons"), where);
-          assert.equal(count(html, "<h2"), 1, `${where}: one heading`);
-          assert.ok(!html.includes("<h1") && html.startsWith("<section") && html.includes(`id="${id}-title"`), where);
-          for (const tag of ["section", "div", "article", "ul", "p", "span"]) assert.equal(count(html, `<${tag}`) - (tag === "p" ? count(html, "<path") + count(html, "<pattern") : 0), count(html, `</${tag}>`), `${where}: <${tag}> closed`);
+          assert.equal(count(html, "<h2"), type === "logos" ? 0 : 1, `${where}: one heading`);
+          assert.ok(!html.includes("<h1") && html.startsWith("<section"), where);
+          // Screen readers name it by its heading or label; logos without a label get a name of their own.
+          assert.ok(html.includes(`id="${id}-title"`) ? html.includes(` aria-labelledby="${id}-title"`) : type === "logos" && !options.label && / aria-label="(Brands|Marcas)"/.test(html), where);
+          for (const tag of ["section", "figure", "blockquote", "form", "label", "div", "article", "ul", "p", "span"]) assert.equal(count(html, `<${tag}`) - (tag === "p" ? count(html, "<path") + count(html, "<pattern") : 0), count(html, `</${tag}>`), `${where}: <${tag}> closed`);
         }
       }
+    }
+  });
+
+  test("a video brings nothing from YouTube before it is played", () => {
+    const html = (video, lang = "en") => section(read("home", withSection("home", "video", { video }), lang), id);
+    const played = html("dQw4w9WgXcQ");
+    assert.ok(played.includes('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"') && played.includes('data-video="dQw4w9WgXcQ"'));
+    assert.ok(!/<(iframe|img|script|link)|url\(/.test(played), "nothing that loads by itself");
+    assert.ok(html("dQw4w9WgXcQ", "es").includes("Ver el video"));
+    assert.ok(html("").includes("video--empty") && !html("").includes("<a "), "no link while there is no video");
+  });
+
+  test("the contact form is the one the other pages have, with its own address", () => {
+    const { drawContact } = contact;
+    for (const lang of LANGS) {
+      const added = section(read("faqs", withSection("faqs", "contact-form"), lang), id);
+      const own = drawContact(LAYOUT[lang]);
+      assert.equal(added.replace(` added" id="${id}" aria-labelledby="${id}-title"`, '" id="get-in-touch"').replace(` id="${id}-title"`, ""), own);
+    }
   });
 
   test("an address of its own for buttons, and text can't add markup", () => {
@@ -162,7 +182,7 @@ describe("added sections", () => {
     content.text[`${id}.title`].en = '<b onclick="x">Hi</b>';
     content.buttons["hero.button_1"] = { text: { en: "Go", es: "Ir" }, link: `about#${id}` };
     const c = read("about", content, "en");
-    assert.ok(drawSection(c, id).includes("&lt;b onclick="));
+    assert.ok(section(c, id).includes("&lt;b onclick="));
     assert.equal(c.button("hero.button_1").href, `#${id}`);
   });
 });

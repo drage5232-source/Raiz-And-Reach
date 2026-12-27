@@ -18,10 +18,6 @@ const { diff } = await import("../src/editor/model.ts");
 const { mergeLayout, splitContent, splitPatch } = await import("../src/editor/layout.ts");
 const { icon } = await import("../src/lib/icons.ts");
 
-// The kinds of section still to come are tested like the others, so lift what keeps them out.
-const SOON = Object.keys(SECTION_TYPES).filter((type) => SECTION_TYPES[type].soon);
-for (const type of SOON) delete SECTION_TYPES[type].soon;
-
 const ROOT = new URL("../", import.meta.url);
 const NAMES = Object.keys(PAGE_STRUCTURE);
 const PAGES = NAMES.filter((n) => n !== "layout");
@@ -234,20 +230,6 @@ describe("list items", () => {
     assert.ok(content.text["nav.faqs"]);
     assert.equal(content.buttons[X1].link, "contact#consult");
   });
-});
-
-test("a kind of section that is still to come can't be saved, not even hidden", () => {
-  for (const type of SOON) {
-    SECTION_TYPES[type].soon = true;
-    try {
-      const page = SECTION_TYPES[type].pages?.[0] ?? "home";
-      for (const hidden of [false, true])
-        assert.throws(() => applyStructure(page, JSON.parse(files[page]), { sections: { add: [{ id: "s-soonsoon", type, hidden }] } }), /can't be added yet/, type);
-    } finally {
-      delete SECTION_TYPES[type].soon;
-    }
-  }
-  assert.ok(SOON.length < Object.keys(SECTION_TYPES).length);
 });
 
 // --- Through the API ---------------------------------------------------------------------------

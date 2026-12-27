@@ -2,8 +2,9 @@
 // settings of an added section. What each kind has is in api/_lib/sections.js.
 import { ICON_CHOICES, ITEM_TYPES } from "../../api/_lib/sections.js";
 import { icon } from "../lib/icons";
+import { youtubeId } from "../../api/_lib/structure.js";
 import type { Item } from "../lib/pieces";
-import { h, isEditorUi, placeNear, root } from "./ui";
+import { field, h, isEditorUi, placeNear, root } from "./ui";
 
 /** Short names, for the button that opens the card. */
 const SHORT: Record<string, string> = { icon: "Icon", tone: "Color", full: "Ring", featured: "Highlight", button: "Button" };
@@ -71,6 +72,22 @@ export function openOptions(target: Target) {
       updates.push(() => { box.checked = now(name) === true; });
       return h("label", { class: "rr-check" }, box, def.label);
     }
+    if (def.kind === "youtube") {
+      const id = String(now(name) ?? "");
+      const error = h("span", { class: "rr-field__error", role: "alert" });
+      const input = field({
+        label: def.label,
+        value: id && `https://www.youtube.com/watch?v=${id}`,
+        hint: "Paste the video's address from YouTube. Nothing is loaded from YouTube until a visitor plays it.",
+        oninput: (v) => {
+          const found = youtubeId(v);
+          error.textContent = found === null ? "That isn't the address of a YouTube video." : "";
+          if (found !== null) set(name, found);
+        },
+      }).el;
+      input.append(error);
+      return input;
+    }
     const values = def.kind === "icon" ? ICON_CHOICES : def.values ?? [];
     const buttons = values.map((value: string) => {
       const b = h("button", { class: def.kind === "icon" ? "rr-icons__btn" : `rr-tones__btn rr-tones__btn--${value}`, type: "button", title: nameOf(value), "aria-label": nameOf(value), onclick: () => set(name, value) });
@@ -114,5 +131,5 @@ export function openOptions(target: Target) {
   };
   root.append(card);
   place();
-  (card.querySelector<HTMLElement>('[aria-pressed="true"]') ?? card.querySelector<HTMLElement>("input, button"))?.focus({ preventScroll: true });
+  (card.querySelector<HTMLElement>("input[type=text], input:not([type])") ?? card.querySelector<HTMLElement>('[aria-pressed="true"]') ?? card.querySelector<HTMLElement>("input, button"))?.focus({ preventScroll: true });
 }

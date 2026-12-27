@@ -1,5 +1,6 @@
 // Click a photo to replace it or change its description (alt text), in both languages.
 // Photos over 2 MB are scaled down to 2400 px on the long side before upload; smaller ones go as they are.
+import { readStructure } from "../../api/_lib/structure.js";
 import { api } from "./api";
 import type { Editor } from "./editor";
 import { LANG_NAMES } from "./model";
@@ -88,7 +89,9 @@ export function openPhoto(key: string) {
     h("div", { class: "rr-photo" }, preview, info),
     h("div", { class: "rr-photo__actions" }, chooseBtn, fileInput),
     status,
-    h("p", { class: "rr-field__hint" }, "JPG, PNG, WebP, GIF or AVIF. Large photos are made smaller automatically. The photo fills the same frame as before, so a similar shape (portrait or landscape) looks best."),
+    h("p", { class: "rr-field__hint" }, readStructure(ed.page, ed.current).keys.images.get(key)?.owner.type === "logo"
+      ? "PNG or WebP with a transparent background looks best. Every logo is shown at about the same height."
+      : "JPG, PNG, WebP, GIF or AVIF. Large photos are made smaller automatically. The photo fills the same frame as before, so a similar shape (portrait or landscape) looks best."),
     ...altFields,
     h("div", { class: "rr-card__actions" }, h("button", { class: "rr-btn rr-btn--primary", type: "button", onclick: () => closePanel() }, "Done")),
   ]);

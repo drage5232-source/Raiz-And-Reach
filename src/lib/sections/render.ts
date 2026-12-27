@@ -1,10 +1,11 @@
 // Draws what editors can add, as HTML: the items of every list, and added sections. The build uses
 // it for the pages and the editor in the browser, so what they see is what goes live. What there is
 // to draw: api/_lib/sections.js. No page content is imported here: it comes in as `c`.
-import { attrs, drawButton, drawImage, drawText } from "../html";
+import { attrs, drawButton, drawImage, drawText, escapeHtml } from "../html";
 import { icon } from "../icons";
 import type { AddedSectionItem, Item, Pieces } from "../pieces";
 import { url } from "../site";
+import { drawContact } from "./contact";
 
 /** i: the item's place in its list (from 0). */
 type DrawItem = (c: Pieces, item: Item, i: number, items: Item[]) => string;
@@ -99,7 +100,8 @@ const plan: DrawItem = (c, item, i) => {
   const { id, options } = item;
   const box = attrs({ class: options.featured ? "card price-card price-card--featured" : "card price-card", id: anchor(item), "data-reveal": true, style: delay(i, 3) });
   return `<article${box}>${[
-    drawText(c, `${id}.name`, { as: "h2", class: "price-card__name" }),
+    // In an added section it comes under the section's own heading.
+    drawText(c, `${id}.name`, { as: item.parent ? "h3" : "h2", class: "price-card__name" }),
     drawText(c, `${id}.from`, { as: "div", class: "price-card__from" }),
     `<div class="price-card__price"><sup>$</sup>${drawText(c, `${id}.price`)}</div>`,
     drawText(c, `${id}.text`, { as: "p", class: "price-card__desc" }),
@@ -123,13 +125,18 @@ const paragraph: DrawItem = (c, { id, parent }, _i, items) => drawText(c, id, { 
 
 const checkedLine: DrawItem = (c, { id }) => `<li>${icon("check")}${drawText(c, id)}</li>`;
 
+const quote: DrawItem = (c, { id }, i) =>
+  `<figure${attrs({ class: "card quote", "data-reveal": true, style: delay(i, 3) })}><blockquote>${drawText(c, `${id}.quote`, { as: "p" })}</blockquote><figcaption>${drawText(c, `${id}.name`, { class: "quote__name" })}${drawText(c, `${id}.role`, { class: "quote__role" })}</figcaption></figure>`;
+
+const logo: DrawItem = (c, { id }) => `<div class="logo-row__item">${drawImage(c, id, { loading: "lazy", sizes: "160px" })}</div>`;
+
 /** The designed links go to the site's pages under the menu's names; added ones are buttons with their own text. */
 const footerLink: DrawItem = (c, { id, builtin }) =>
   `<li>${builtin?.page ? `<a href="${url(c.lang, builtin.page)}">${drawText(c, id)}</a>` : drawButton(c, id, { class: "footer-link", arrow: false })}</li>`;
 
 /** How each kind of item is drawn. */
 const ITEMS: Record<string, DrawItem> = {
-  home_card: homeCard, card, value, photo, stat, feature, service, step, plan, question, paragraph, line: checkedLine, footer_link: footerLink,
+  home_card: homeCard, card, value, photo, stat, feature, service, step, plan, question, paragraph, line: checkedLine, quote, logo, footer_link: footerLink,
 };
 /** Lists that look different from others with the same kind of item. */
 const LISTS: Record<string, DrawItem> = {
@@ -149,13 +156,14 @@ export const drawList = (c: Pieces, name: string): string => c.list(name).map((i
 
 // --- Added sections ---------------------------------------------------------------------------
 
-type DrawSection = (c: Pieces, section: AddedSectionItem) => string;
+/** layout: the header and footer's content, which has the contact form's texts. */
+type DrawSection = (c: Pieces, section: AddedSectionItem, layout: Pieces) => string;
 
-/** The section around `inner`. A dark one is a rounded panel, like "How Do We Start?" on Services. */
-function around(section: AddedSectionItem, inner: string, { background = section.options.background, narrow = false }: { background?: string; narrow?: boolean } = {}) {
+/** The section around `inner`. A dark one is a rounded panel, like "How Do We Start?" on Services. name: what names it for screen readers, if not its heading. */
+function around(section: AddedSectionItem, inner: string, { background = section.options.background, narrow = false, name = { "aria-labelledby": `${section.id}-title` } }: { background?: string; narrow?: boolean; name?: Record<string, string> } = {}) {
   const dark = background === "dark";
   const content = dark ? `<div class="panel-dark on-dark">${narrow ? `<div class="added__narrow">${inner}</div>` : inner}</div>` : inner;
-  return `<section class="section section--tight added${background === "white" ? " section--paper" : ""}" id="${section.id}" aria-labelledby="${section.id}-title"><div class="container${narrow && !dark ? " container--narrow" : ""}">${content}</div></section>`;
+  return `<section class="section section--tight added${background === "white" ? " section--paper" : ""}" id="${section.id}"${attrs(name)}><div class="container${narrow && !dark ? " container--narrow" : ""}">${content}</div></section>`;
 }
 
 const eyebrow = (c: Pieces, { id, options }: AddedSectionItem, more: Record<string, unknown> = {}) => (options.eyebrow ? drawText(c, `${id}.eyebrow`, { class: "eyebrow", ...more }) : "");
@@ -188,6 +196,26 @@ const textPhoto: DrawSection = (c, s) => {
   return around(s, `<div class="consult-feature">${left ? photo + text : text + photo}</div>`, { background: dark ? "cream" : s.options.background });
 };
 
+/** Logos in a row, with at most a small label: no heading. */
+const logos: DrawSection = (c, s) => {
+  const { label } = s.options;
+  const title = label ? drawText(c, `${s.id}.label`, { as: "p", class: "logos__label", id: `${s.id}-title`, "data-reveal": true }) : "";
+  return around(s, `<div class="logos">${title}<div class="logo-row" data-reveal>${drawList(c, `${s.id}.logos`)}</div></div>`, label ? {} : { name: { "aria-label": c.lang === "es" ? "Marcas" : "Brands" } });
+};
+
+/**
+ * A YouTube video. Until someone clicks it nothing is loaded from YouTube, not even its picture:
+ * src/scripts/main.js then puts the player in place. Without scripts it is a link to YouTube.
+ */
+const video: DrawSection = (c, s) => {
+  const id = s.options.video;
+  const [play, note] = c.lang === "es" ? ["Ver el video", "Se reproduce desde YouTube"] : ["Play video", "Plays from YouTube"];
+  const about = `${c.text(`${s.id}.title`)} ${c.text(`${s.id}.title_accent`)}`.replace(/\*\*/g, "").trim();
+  const face = `<span class="video__play" aria-hidden="true"></span><span class="video__label">${play}<span class="sr-only">: ${escapeHtml(about)}</span></span><span class="video__note">${note}</span>`;
+  const own = id ? attrs({ class: "video", href: `https://www.youtube.com/watch?v=${id}`, target: "_blank", rel: "noopener", "data-video": id, "data-title": about }) : attrs({ class: "video video--empty" });
+  return around(s, `${head(c, s)}<div class="video-frame" data-reveal>${id ? `<a${own}>${face}</a>` : `<div${own}>${face}</div>`}</div>`);
+};
+
 /** How each kind of added section is drawn. */
 const SECTIONS: Record<string, DrawSection> = {
   text: textSection,
@@ -202,17 +230,23 @@ const SECTIONS: Record<string, DrawSection> = {
     const text = `<div class="consult-strip__text"><div class="consult-strip__icon">${icon("chat")}</div><div>${heading(c, s, "consult-strip__title")}${intro(c, s, "consult-strip__intro")}</div></div>`;
     return around(s, `<div class="consult-strip" data-reveal>${text}${drawButton(c, `${s.id}.button`, { class: "btn btn--green" })}</div>`, { background: "cream" });
   },
+  prices: (c, s) => around(s, `${head(c, s)}<div class="pricing">${drawList(c, `${s.id}.plans`)}</div>`),
+  checklist: (c, s) => around(s, `${head(c, s)}<ul class="checklist" data-reveal>${drawList(c, `${s.id}.lines`)}</ul>`, { narrow: true }),
+  testimonials: (c, s) => around(s, `${head(c, s)}<div class="quotes">${drawList(c, `${s.id}.quotes`)}</div>`),
+  logos,
+  video,
+  "contact-form": (_c, s, layout) => drawContact(layout, s.id),
 };
 
-/** The kinds of section that can be added (the others in api/_lib/sections.js have no design yet). */
+/** The kinds of section that can be added: all in api/_lib/sections.js. */
 export const DRAWN_SECTIONS = Object.keys(SECTIONS);
 
 /** An added section; nothing for a hidden one, which isn't on the live page. The editor does show those. */
-export function drawSection(c: Pieces, id: string, { showHidden = false } = {}): string {
+export function drawSection(c: Pieces, id: string, layout: Pieces, { showHidden = false } = {}): string {
   const section = c.sections.find((s) => s.id === id);
   if (!section) throw new Error(`Unknown section "${id}"`);
   if (section.hidden && !showHidden) return "";
   const draw = SECTIONS[section.type];
-  if (!draw) throw new Error(`No design yet for "${section.type}" sections`);
-  return draw(c, section);
+  if (!draw) throw new Error(`No design for "${section.type}" sections`);
+  return draw(c, section, layout);
 }

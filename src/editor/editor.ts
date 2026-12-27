@@ -8,7 +8,7 @@ import css from "./editor.css?inline";
 import { publicAddress, toAdmin, useAdminAddress } from "./address";
 import { api, ApiError, type DraftStatus, type User } from "./api";
 import { clone, diff, DRAFT_NAMES, LANG_NAMES, PAGE_NAMES, textToHtml, type Lang, type PageContent } from "./model";
-import { openBusiness, previewSettings } from "./business";
+import { openBusiness, previewAgain, previewSettings } from "./business";
 import { openFromAddress } from "./goto";
 import { openHealth } from "./health";
 import { checkCustomSchema, SCHEMA_OVERRIDE_MAX } from "../../api/_lib/custom-schema.js";
@@ -370,6 +370,8 @@ function start(user: User, page: string, lang: Lang, content: PageContent) {
     if (!leaving && ed.isDirty()) e.preventDefault();
   });
 
+  // The page's script doesn't know a contact form added since it ran: nothing is sent while editing.
+  document.addEventListener("submit", (e) => { if ((e.target as Element).matches("form[data-mailto-form]")) e.preventDefault(); });
   settle(document);
   startText(ed);
   startImages(ed);
@@ -396,7 +398,10 @@ const isTyping = (t: EventTarget | null) =>
 
 /** Put the content into the page: its added sections, its lists, every marked text, photo and button, and the tab title. */
 function render(ed: Editor, skip?: Element) {
-  syncItems((scope) => fill(ed, scope));
+  syncItems((scope) => {
+    fill(ed, scope);
+    previewAgain(scope);
+  });
   fill(ed, document, skip);
   drawRings();
   document.title = ed.current.seo.title[ed.lang];

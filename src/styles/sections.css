@@ -2,13 +2,13 @@
    With the number of items the site was designed with, none of this applies and styles.css is
    all there is. Which list holds what: api/_lib/sections.js; drawn by src/lib/sections/render.ts. */
 
-/* Cards, plans and steps in rows of three. A last row of one or two is centred; four are 2 + 2. */
+/* Cards, plans, steps and quotes in rows of three. A last row of one or two is centred; four are 2 + 2. */
 @media (min-width: 961px) {
-  :is(.values, .features, .pricing, .steps):not(:has(> :nth-child(3n):last-child)) { grid-template-columns: repeat(6, 1fr); }
-  :is(.values, .features, .pricing, .steps):not(:has(> :nth-child(3n):last-child)) > * { grid-column: span 2; }
-  :is(.values, .features, .pricing, .steps) > :nth-child(3n + 1):last-child { grid-column: 3 / span 2; }
-  :is(.values, .features, .pricing, .steps) > :nth-child(3n + 1):nth-last-child(2) { grid-column: 2 / span 2; }
-  :is(.values, .features, .pricing, .steps):has(> :nth-child(4):last-child) > :nth-child(n):nth-child(n) { grid-column: span 3; }
+  :is(.values, .features, .pricing, .steps, .quotes):not(:has(> :nth-child(3n):last-child)) { grid-template-columns: repeat(6, 1fr); }
+  :is(.values, .features, .pricing, .steps, .quotes):not(:has(> :nth-child(3n):last-child)) > * { grid-column: span 2; }
+  :is(.values, .features, .pricing, .steps, .quotes) > :nth-child(3n + 1):last-child { grid-column: 3 / span 2; }
+  :is(.values, .features, .pricing, .steps, .quotes) > :nth-child(3n + 1):nth-last-child(2) { grid-column: 2 / span 2; }
+  :is(.values, .features, .pricing, .steps, .quotes):has(> :nth-child(4):last-child) > :nth-child(n):nth-child(n) { grid-column: span 3; }
   /* The highlighted plan is raised above its neighbours: not into the row above. */
   .pricing:has(> :nth-child(4)) > .price-card--featured { transform: none; }
   .pricing:has(> :nth-child(4)) > .price-card--featured:hover { transform: translateY(-4px); }
@@ -71,10 +71,66 @@
 .consult-feature__text p { margin-bottom: 1em; }
 .consult-feature__text p:last-child { margin-bottom: 0; }
 
+/* Price cards: the section's own space above them, not the Pricing page's. */
+.added .pricing { margin-top: 0; }
+.added .section-head:has(+ .pricing) { margin-bottom: 64px; }
+
+/* Checklist: two columns of short lines. */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 44px; }
+.checklist li { display: flex; align-items: flex-start; gap: 14px; font-size: 17px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+.checklist .icon { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--green-50); color: var(--green); margin-top: -1px; }
+.section--paper .checklist .icon { background: #eef2ea; }
+.panel-dark .checklist .icon { background: rgba(255, 255, 255, 0.14); color: var(--gold); }
+.panel-dark .checklist strong { color: #fff; }
+
+/* Testimonials. One quote alone is large and centred. */
+.quotes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.quote { margin: 0; display: flex; flex-direction: column; }
+.quote::before { content: "\201C"; font-family: var(--font-serif); font-size: 78px; line-height: 0.8; height: 40px; color: var(--gold-600); }
+.quote blockquote { margin: 0; flex: 1; }
+.quote blockquote p { font-size: 17px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.quote figcaption { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.quote__name { font-weight: 600; }
+.quote__role { font-size: 14px; color: var(--muted); }
+.quote__role:empty { display: none; }
+.quotes > .quote:only-child { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 780px; padding: 52px 56px; text-align: center; align-items: center; }
+.quotes > .quote:only-child blockquote p { font-size: clamp(20px, 2.2vw, 26px); line-height: 1.45; letter-spacing: -0.015em; }
+.quotes > .quote:only-child figcaption { border-top: 0; padding-top: 0; }
+@media (min-width: 961px) {
+  .quotes:has(> :nth-child(2):last-child) > :nth-child(n):nth-child(n) { grid-column: span 3; }
+}
+
+/* Logos in a row, grey until the mouse is on them. On a dark panel each has a light tile. */
+.logo-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 34px 64px; }
+.logo-row__item { display: grid; place-items: center; }
+.logo-row img { width: auto; height: auto; max-width: 160px; max-height: 52px; filter: grayscale(1); opacity: 0.65; transition: filter .3s, opacity .3s; }
+.logo-row img:hover { filter: none; opacity: 1; }
+.panel-dark .logo-row { gap: 16px; }
+.panel-dark .logo-row__item { background: var(--paper); border-radius: 14px; padding: 18px 26px; min-height: 88px; }
+.panel-dark .logo-row img { opacity: 0.8; }
+.panel-dark .logos__label { color: var(--muted-light); }
+
+/* Video: a picture drawn here until it is played, so nothing comes from YouTube before that. */
+.video-frame { max-width: 960px; margin: 0 auto; border-radius: var(--radius-lg); overflow: hidden; aspect-ratio: 16 / 9; background: var(--ink); box-shadow: var(--shadow); }
+.video {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; color: #fff; text-align: center;
+  background:
+    radial-gradient(circle at 50% 46%, transparent 0 21%, rgba(255, 255, 255, 0.09) 21.1% 21.4%, transparent 21.5% 32%, rgba(255, 255, 255, 0.06) 32.1% 32.4%, transparent 32.5%),
+    linear-gradient(140deg, #5d7f53 0%, var(--green-700) 55%, #33482e 100%);
+}
+.video__play { width: 84px; height: 84px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; transition: transform .3s var(--ease); }
+.video__play::before { content: ""; margin-left: 6px; border-style: solid; border-width: 15px 0 15px 25px; border-color: transparent transparent transparent var(--ink); }
+a.video:hover .video__play { transform: scale(1.07); }
+.video:focus-visible { outline: 3px solid var(--gold); outline-offset: -8px; border-radius: var(--radius-lg); }
+.video__label { margin-top: 22px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.video__note { margin-top: 4px; font-size: 14px; color: rgba(255, 255, 255, 0.92); }
+.video-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+
 /* On a dark panel: light text, but not inside the white cards and questions on it. */
 .added .panel-dark :is(.section-head__intro, .section-head__aside, .text-block__body, .split > div:first-child > p) { color: var(--muted-light); }
 .added .panel-dark :is(.section-head, .text-block, .split > div:first-child) strong, .added .card--dark strong { color: #fff; }
-.added .panel-dark :is(.card, .faq-item):not(.card--green, .card--dark) { color: var(--ink); }
+.added .panel-dark :is(.card, .faq-item):not(.card--green, .card--dark, .price-card--featured) { color: var(--ink); }
+.added .panel-dark .price-card--featured { border-color: rgba(255, 255, 255, 0.16); }
 .added .card--dark .consult-feature__text p { color: var(--muted-light); }
 .added .card--green p { color: rgba(255, 255, 255, 0.92); }
 .added .card--green :is(.link-arrow, .card__num) { color: #fff; }
@@ -84,4 +140,17 @@
   .text-block__body { font-size: 17px; }
   .added .consult-strip { padding: 26px; }
   .added .consult-feature__media { min-height: 300px; }
+  .checklist { grid-template-columns: 1fr; gap: 14px; }
+  .checklist li { font-size: 16px; }
+  .quotes > .quote:only-child { padding: 34px 26px; }
+  .logo-row { gap: 26px 36px; }
+  .logo-row img { max-width: 120px; max-height: 42px; }
+  .panel-dark .logo-row { gap: 12px; }
+  .panel-dark .logo-row__item { padding: 14px 18px; min-height: 72px; }
+  .video__play { width: 62px; height: 62px; }
+  .video__play::before { margin-left: 5px; border-width: 11px 0 11px 19px; }
+  .video__label { margin-top: 14px; font-size: 17px; }
+}
+@media (max-width: 960px) {
+  .quotes { grid-template-columns: 1fr; }
 }

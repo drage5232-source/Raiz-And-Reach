@@ -39,7 +39,7 @@ export function openUnfinished(ed: Editor, problems: Problem[], publish: () => P
   const there = (all: Problem[]) => {
     const p = all.find((x) => x.page === ed.page && (!x.lang || x.lang === ed.lang)) ?? all[0];
     close();
-    goTo(ed, { page: p.page as PageKey, lang: p.lang ?? ed.lang, open: `${p.kind === "photo" ? "image" : "text"}:${p.key}` });
+    goTo(ed, { page: p.page as PageKey, lang: p.lang ?? ed.lang, open: `${p.kind === "photo" ? "image" : p.kind === "video" ? "section" : "text"}:${p.key}` });
   };
   const hideAndPublish = async () => {
     hideBtn.disabled = true;

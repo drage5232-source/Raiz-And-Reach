@@ -79,6 +79,36 @@ describe("main.js", () => {
     });
   }
 
+  test("a video's player replaces its link once it is clicked, and not before", () => {
+    const listeners = [];
+    const made = [];
+    runInNewContext(source, {
+      window: { scrollY: 0, addEventListener() {}, matchMedia: () => ({ matches: true }) },
+      document: {
+        documentElement: { lang: "en" },
+        querySelector: () => null,
+        getElementById: () => null,
+        querySelectorAll: () => [],
+        addEventListener: (type, fn) => type === "click" && listeners.push(fn),
+        createElement: (tag) => { const el = { tag, focus() {} }; made.push(el); return el; },
+      },
+    });
+    let replaced = null;
+    const link = { dataset: { video: "dQw4w9WgXcQ", title: "Meet Erika" }, replaceWith: (el) => { replaced = el; } };
+    const click = (more = {}) => {
+      let prevented = false;
+      listeners.forEach((fn) => fn({ target: { closest: (s) => (s === "a[data-video]" ? link : s === ".lang" ? {} : null) }, preventDefault: () => { prevented = true; }, ...more }));
+      return prevented;
+    };
+    assert.equal(made.length, 0);
+    assert.equal(click({ ctrlKey: true }), false, "Ctrl+click opens YouTube in a new tab");
+    assert.equal(made.length, 0);
+    assert.equal(click(), true);
+    assert.equal(replaced.tag, "iframe");
+    assert.equal(replaced.title, "Meet Erika");
+    assert.ok(replaced.src.startsWith("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?"));
+  });
+
   test("content fades in on scroll, or shows at once with reduced motion", () => {
     const normal = runPage({ reduce: false, observer: true });
     assert.deepEqual(normal.observed, [normal.reveal]);

@@ -28,6 +28,33 @@
       "es": ""
     }
   },
+  "lists": {
+    "services": [
+      {
+        "id": "service1"
+      },
+      {
+        "id": "service2"
+      },
+      {
+        "id": "service3"
+      },
+      {
+        "id": "service4"
+      },
+      {
+        "id": "service5"
+      },
+      {
+        "id": "service6"
+      },
+      {
+        "id": "x-cjqia8p2",
+        "icon": "star",
+        "in_menu": true
+      }
+    ]
+  },
   "text": {
     "hero.eyebrow": {
       "en": "Our Services",
@@ -172,6 +199,22 @@
     "step3.text": {
       "en": "We will provide service details and prices based on the client’s profile.",
       "es": "Te compartiremos los detalles del servicio y los precios según el perfil de cada cliente."
+    },
+    "x-cjqia8p2.title": {
+      "en": "Brand Design",
+      "es": "Diseño de marca"
+    },
+    "x-cjqia8p2.text": {
+      "en": "Branding, logos, and professional website design that help your business stand out and earn trust.",
+      "es": "Branding, logotipos y diseño web profesional que ayudan a tu negocio a destacar y a generar confianza."
+    },
+    "x-cjqia8p2.who": {
+      "en": "**Who it’s for:** New ventures, local businesses rebranding, or growing companies whose current visuals feel inconsistent, DIY, or fail to command instant trust.",
+      "es": "**Para quién es:** Nuevos emprendimientos, negocios locales en proceso de renovación o empresas en crecimiento cuya imagen actual luce inconsistente, improvisada o no transmite confianza inmediata."
+    },
+    "x-cjqia8p2.menu": {
+      "en": "Brand Design",
+      "es": "Diseño de marca"
     }
   },
   "images": {

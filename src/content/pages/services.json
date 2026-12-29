@@ -37,21 +37,18 @@
         "id": "service2"
       },
       {
-        "id": "service3"
-      },
-      {
         "id": "service4"
-      },
-      {
-        "id": "service5"
-      },
-      {
-        "id": "service6"
       },
       {
         "id": "x-cjqia8p2",
         "icon": "star",
         "in_menu": true
+      },
+      {
+        "id": "service6"
+      },
+      {
+        "id": "service5"
       }
     ]
   },
@@ -93,28 +90,16 @@
       "es": "**Para quién es:** personas que trabajan por su cuenta, fundadores que se involucran en todo o equipos internos de marketing que quieren gestionar sus propias redes sociales, pero necesitan dirección profesional."
     },
     "service2.title": {
-      "en": "Strategic Channel Audits",
-      "es": "Auditorías estratégicas de canales"
+      "en": "Channel Audit & Strategy",
+      "es": "Auditoría y Estrategia de Canales"
     },
     "service2.text": {
-      "en": "Before you spend another dollar on design or ad spend, you need to know exactly how your current platforms are performing. We dive deep into your platform settings, content metrics, and competitor gaps.",
-      "es": "Antes de gastar un dólar más en diseño o publicidad, necesitas saber exactamente cómo están funcionando tus plataformas actuales. Analizamos a fondo la configuración de tus plataformas, tus métricas de contenido y las brechas frente a la competencia."
+      "en": "Before you spend another dollar on content or ads, you need a clear picture of what’s working—and a roadmap for what’s next. We evaluate your current platform settings, content performance, and competitor gaps, then build a custom, data-backed growth blueprint tailored to your audience and search patterns.",
+      "es": "Antes de invertir un dólar más en contenido o publicidad, necesitas saber con claridad qué está funcionando y contar con un plan para lo que sigue. Evaluamos la configuración de tus plataformas, el rendimiento de tu contenido y las brechas frente a tu competencia, y luego diseñamos una hoja de ruta personalizada basada en datos reales y patrones de búsqueda."
     },
     "service2.who": {
-      "en": "**Who it’s for:** Businesses with active social media channels that aren’t seeing a return in leads, engagement, or sales.",
-      "es": "**Para quién es:** negocios con canales activos en redes sociales que no están obteniendo resultados en prospectos, interacción o ventas."
-    },
-    "service3.title": {
-      "en": "Social Media Channel Strategy",
-      "es": "Estrategia de canales en redes sociales"
-    },
-    "service3.text": {
-      "en": "We don’t just post content. We construct custom growth roadmaps based on real audience data and search patterns. This is a one-time project that hands you a complete blueprint to build authority and drive ROI.",
-      "es": "No solo publicamos contenido: construimos hojas de ruta de crecimiento a la medida, basadas en datos reales de tu audiencia y en patrones de búsqueda. Es un proyecto único que te entrega un plan completo para construir autoridad y generar retorno de inversión."
-    },
-    "service3.who": {
-      "en": "**Who it’s for:** Brands looking to launch a new product, enter a new market, or establish a highly structured, professional social media framework.",
-      "es": "**Para quién es:** marcas que buscan lanzar un nuevo producto, entrar a un nuevo mercado o establecer un marco de redes sociales profesional y bien estructurado."
+      "en": "**Who it’s for:** Businesses launching a new offer, entering a new market, or running active social channels that need a structured framework to turn engagement into real leads.",
+      "es": "**Para quién es:** negocios que lanzan una nueva oferta, entran a un nuevo mercado o tienen redes sociales activas que necesitan una estructura clara para convertir la interacción en clientes potenciales."
     },
     "service4.title": {
       "en": "Channel Optimization",

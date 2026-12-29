@@ -42,8 +42,8 @@
       "es": "mí"
     },
     "hero.text": {
-      "en": "Erika Brown is the founder of Raíz & Reach Marketing, a bilingual marketing agency dedicated to helping businesses connect with their communities through authentic storytelling and strategic digital marketing. With more than 12 years of experience spanning community/customer engagement, social media management, content strategy, channel optimization, social SEO and video discovery, Erika has worked with both local businesses and global Fortune 500 brands to grow audiences and increase brand visibility. Her approach blends creativity, analytics, and cultural understanding to create marketing that resonates with English- and Spanish-speaking audiences alike.",
-      "es": "Erika Brown es la fundadora de Raíz & Reach Marketing, una agencia de marketing bilingüe dedicada a ayudar a los negocios a conectar con sus comunidades a través de historias auténticas y marketing digital estratégico. Con más de 12 años de experiencia en interacción con comunidades y clientes, gestión de redes sociales, estrategia de contenido, optimización de canales, SEO social y descubrimiento de video, Erika ha trabajado tanto con negocios locales como con marcas globales Fortune 500 para hacer crecer audiencias y aumentar la visibilidad de marca. Su enfoque combina creatividad, análisis y comprensión cultural para crear marketing que conecta por igual con audiencias de hablan ingles y español."
+      "en": "Erika Brown is the founder of Raíz & Reach Marketing, a bilingual marketing agency helping local businesses show up with confidence and connect with their communities. With over 12 years of experience working with both neighborhood businesses and Fortune 500 brands, Erika brings big-brand strategy down to earth—blending brand design, custom websites, and search-driven social media. Her approach pairs real data with genuine cultural understanding to help businesses connect naturally with both English- and Spanish-speaking customers.",
+      "es": "Erika Brown es la fundadora de Raíz & Reach Marketing, una agencia de marketing bilingüe que ayuda a negocios locales a proyectarse con seguridad y conectar de verdad con su comunidad. Con más de 12 años de experiencia trabajando tanto con negocios locales como con marcas Fortune 500, Erika aterriza las estrategias de grandes empresas para pequeños negocios, uniendo diseño de marca, sitios web a la medida y redes sociales enfocadas en búsqueda. Su enfoque combina datos reales con un entendimiento cultural genuino para conectar de forma natural con clientes en inglés y en español."
     },
     "value1.title": {
       "en": "Strategic",
@@ -102,8 +102,8 @@
       "es": "estrategia centrada en las personas"
     },
     "results.text": {
-      "en": "True digital growth isn’t about chasing algorithms or burning out on a content treadmill. Backed by years of enterprise-level experience, I build sustainable, data-driven frameworks that maximize your brand’s visibility, elevate engagement, and foster authentic communities, proving that you can scale your impact without scaling your workload.",
-      "es": "El verdadero crecimiento digital no consiste en perseguir algoritmos ni en agotarse en una rueda interminable de contenido. Con años de experiencia a nivel empresarial, construyo marcos sostenibles y basados en datos que maximizan la visibilidad de tu marca, elevan la interacción y fomentan comunidades auténticas, demostrando que puedes ampliar tu impacto sin aumentar tu carga de trabajo."
+      "en": "Growing your business online shouldn’t mean chasing every algorithm trend or burning yourself out posting every day. Using the same data-backed approach I’ve used for global brands, I build practical systems across your brand, website, and social channels—so you get found more easily, earn trust faster, and grow without adding more hours to your week.",
+      "es": "Hacer crecer tu negocio en línea no debería significar perseguir cada cambio del algoritmo ni agotarte publicando todos los días. Usando el mismo enfoque basado en datos que he aplicado con marcas globales, creo sistemas prácticos en tu marca, tu sitio web y tus redes sociales para que te encuentren más fácil, generes confianza más rápido y crezcas sin sumar más horas a tu semana."
     },
     "stat1.value": {
       "en": "139%",
@@ -166,52 +166,52 @@
       "es": "hago"
     },
     "feature1.title": {
+      "en": "Brand Design That Earns Trust",
+      "es": "Diseño de marca que genera confianza"
+    },
+    "feature1.text": {
+      "en": "First impressions happen fast. We design logos, color palettes, and visual identities that make your business look established, consistent, and trustworthy everywhere customers see you—online and in person.",
+      "es": "Las primeras impresiones cuentan. Diseñamos logotipos, paletas de colores e identidades visuales que hacen que tu negocio luzca sólido, coherente y confiable donde sea que te vean, tanto en línea como en persona."
+    },
+    "feature2.title": {
+      "en": "Websites Built to Convert",
+      "es": "Sitios web hechos para convertir"
+    },
+    "feature2.text": {
+      "en": "Your website is your digital home base. We design and optimize fast, mobile-friendly sites that look great, show up in search, and make it effortless for visitors to contact or hire you.",
+      "es": "Tu sitio web es tu base digital. Diseñamos y optimizamos páginas rápidas y adaptadas al celular que lucen profesionales, aparecen en búsquedas y hacen muy fácil que tus visitantes te contacten o te contraten."
+    },
+    "feature3.title": {
       "en": "Social SEO & Discovery",
       "es": "SEO social y descubrimiento"
     },
-    "feature1.text": {
-      "en": "Stop posting and praying. I optimize your TikTok, Instagram, and Facebook profiles like search engines, ensuring your brand automatically surfaces exactly when and where your ideal audience is actively looking for you.",
-      "es": "Deja de publicar y cruzar los dedos. Optimizo tus perfiles de TikTok, Instagram y Facebook como si fueran motores de búsqueda, para que tu marca aparezca automáticamente justo cuando y donde tu audiencia ideal te está buscando."
-    },
-    "feature2.title": {
-      "en": "Organic Growth Frameworks",
-      "es": "Marcos de crecimiento orgánico"
-    },
-    "feature2.text": {
-      "en": "Scale your presence without burning out on a content treadmill. I build sustainable, organic strategies that drive high-impact visibility and compounding reach without requiring you to manufacture endless, low-value posts.",
-      "es": "Haz crecer tu presencia sin agotarte en una rueda interminable de contenido. Creo estrategias orgánicas y sostenibles que generan visibilidad de alto impacto y un alcance que se multiplica, sin obligarte a producir publicaciones interminables de poco valor."
-    },
-    "feature3.title": {
-      "en": "Strategic Channel Audits",
-      "es": "Auditorías estratégicas de canales"
-    },
     "feature3.text": {
-      "en": "Turn raw data into a clear roadmap. I dive deep into your current content metrics, platform settings, and competitor gaps to pinpoint exactly why your traffic is stalling and reveal your fastest path to conversion.",
-      "es": "Convierte datos en bruto en una hoja de ruta clara. Analizo a fondo tus métricas de contenido, la configuración de tus plataformas y las brechas frente a la competencia para identificar exactamente por qué tu tráfico está estancado y mostrarte el camino más rápido hacia la conversión."
+      "en": "Stop posting and hoping for the best. We set up and optimize your Instagram, TikTok, and Facebook profiles like search engines so local customers find you right when they’re looking for what you offer.",
+      "es": "Deja de publicar esperando tener suerte. Optimizamos tus perfiles de Instagram, TikTok y Facebook como motores de búsqueda para que los clientes locales te encuentren justo cuando buscan lo que ofreces."
     },
     "feature4.title": {
-      "en": "Human-Centered Storytelling",
-      "es": "Narrativa centrada en las personas"
+      "en": "Audit & Growth Roadmaps",
+      "es": "Auditorías y planes de crecimiento"
     },
     "feature4.text": {
-      "en": "Move past high-pressure, sales-heavy tactics. I specialize in designing authentic, community-first narrative strategies that build deep emotional trust, foster brand loyalty, and turn casual followers into lifelong advocates.",
-      "es": "Deja atrás las tácticas de venta agresivas y de alta presión. Me especializo en diseñar estrategias narrativas auténticas, pensadas primero en la comunidad, que generan una confianza emocional profunda, fomentan la lealtad a la marca y convierten a seguidores casuales en defensores de por vida."
+      "en": "No more guessing what to do next. We look under the hood of your current channels, see what’s working (and what isn’t), and hand you a clear, step-by-step plan built around your actual goals.",
+      "es": "Se acabó adivinar cuál es el siguiente paso. Analizamos a fondo tus canales actuales, identificamos qué funciona y qué no, y te entregamos un plan claro paso a paso enfocado en tus metas reales."
     },
     "feature5.title": {
-      "en": "Cross-Platform Video Blueprints",
-      "es": "Planes de video multiplataforma"
+      "en": "Human-Centered Storytelling",
+      "es": "Historias con enfoque humano"
     },
     "feature5.text": {
-      "en": "From high-performing YouTube long-form strategy to highly engaging TikTok and Reel frameworks, I map out comprehensive video blueprints designed to maximize viewer retention and turn views into measurable action.",
-      "es": "Desde estrategias de alto rendimiento para videos largos en YouTube hasta formatos muy atractivos para TikTok y Reels, diseño planes de video completos para maximizar la retención de los espectadores y convertir las vistas en acciones medibles."
+      "en": "People buy from people they trust. Instead of pushy sales pitches, I help you share your story in a warm, relatable way that builds real loyalty and turns casual followers into regulars.",
+      "es": "La gente le compra a quienes confía. En lugar de discursos de venta forzados, te ayudamos a contar la historia de tu negocio de forma cercana y auténtica para convertir seguidores casuales en clientes frecuentes."
     },
     "feature6.title": {
-      "en": "Seamless Bilingual Marketing",
-      "es": "Marketing bilingüe sin barreras"
+      "en": "Bilingual Marketing That Connects",
+      "es": "Marketing bilingüe que conecta"
     },
     "feature6.text": {
-      "en": "Expand your market share with cultural precision. I build fully integrated marketing strategies that transition seamlessly between English and Spanish, allowing your business to genuinely connect with diverse demographics.",
-      "es": "Amplía tu participación de mercado con precisión cultural. Creo estrategias de marketing totalmente integradas que fluyen con naturalidad entre el inglés y el español, para que tu negocio conecte de verdad con públicos diversos."
+      "en": "Reaching English- and Spanish-speaking audiences takes more than a translation app. I build campaigns rooted in real culture and everyday language so your message lands naturally with both communities.",
+      "es": "Llegar a audiencias en inglés y español requiere mucho más que un traductor automático. Creo estrategias con sensibilidad cultural y lenguaje cotidiano para que tu mensaje conecte de forma natural con ambas comunidades."
     },
     "brands.aria": {
       "en": "Brands",

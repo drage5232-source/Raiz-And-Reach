@@ -92,7 +92,7 @@
     },
     "services.intro_1": {
       "en": "At Raíz & Reach Marketing, we bring big-brand strategy to independent businesses building lasting growth. We go far beyond random posting. From cohesive brand design and fast, conversion-focused websites to search-driven social media, every service is built to boost visibility, earn instant trust, and turn local audiences into paying customers.",
-      "es": "En Raíz & Reach Marketing, llevamos estrategias de nivel corporativo a negocios independientes que buscan crecer con bases sólidas. Vamos mucho más allá de publicar sin rumbo. Desde diseño de marca cohesivo y sitios web enfocados en conversión hasta redes sociales optimizadas para búsqueda, cada servicio está diseñado para aumentar tu visibilidad, generar confianza inmediata y convertir audiencias locales en clientes."
+      "es": "En Raíz & Reach Marketing, llevamos estrategias de nivel corporativo a negocios independientes que buscan crecer con bases sólidas. Vamos mucho más allá de publicar sin rumbo. Desde diseño de marca y sitios web enfocados en conversión hasta redes sociales optimizadas para búsqueda, cada servicio está diseñado para aumentar tu visibilidad, generar confianza inmediata y convertir audiencias locales en clientes."
     },
     "services.intro_2": {
       "en": "Whether you need foundational strategy or high-level execution, we offer tailored service tiers designed to meet your business exactly where it is.",
@@ -103,12 +103,12 @@
       "es": "Consultoría"
     },
     "card1.text": {
-      "en": "Our consultation sessions are designed to get business owners “unstuck” and aligned through low-pressure, high-value strategy conversations. From free initial discovery calls to collaborative 60-minute “brain-picking” sessions, we help you understand your audience better and build an actionable road map without any stressful prep work on your end.",
-      "es": "Nuestras sesiones de consultoría están diseñadas para ayudar a los dueños de negocios a “destrabarse” y alinearse mediante conversaciones estratégicas relajadas y de alto valor. Desde llamadas iniciales de descubrimiento gratuitas hasta sesiones colaborativas de 60 minutos para resolver todas tus dudas, te ayudamos a entender mejor a tu audiencia y a crear una hoja de ruta accionable, sin que tengas que preparar nada."
+      "en": "Think of our consultation sessions as a low-pressure, high-value chat designed to get you unstuck and moving in the right direction. Whether we’re hopping on a free initial discovery call or a collaborative 60-minute brain-picking session, we’ll help you understand your audience and map out your next steps—with zero stressful homework on your end.",
+      "es": "Piensa en nuestras sesiones de consultoría como una charla relajada pero llena de valor, diseñada para ayudarte a destrabar ideas y avanzar en la dirección correcta. Ya sea en una llamada inicial gratuita o en una sesión colaborativa de 60 minutos para intercambiar ideas, te ayudamos a entender mejor a tu audiencia y trazar un plan de acción, sin tareas estresantes de tu parte."
     },
     "card2.title": {
       "en": "Social Channel Audit + Strategy",
-      "es": "Auditoría y Estrategia de Canales"
+      "es": "Auditoría y estrategia de canales"
     },
     "card2.text": {
       "en": "Before you spend another dollar on content or ads, you need a clear picture of what’s working—and a roadmap for what’s next. We evaluate your current platform settings, content performance, and competitor gaps, then build a custom, data-backed growth blueprint tailored to your audience and search patterns.",
@@ -119,8 +119,8 @@
       "es": "Optimización de canales"
     },
     "card4.text": {
-      "en": "Perfect for businesses needing a professional reset, our **Social Storefront** package transforms your highest-revenue platforms into high-converting digital storefronts. We overhaul your searchable fields with high-intent keywords, build instant credibility with strategic pinned content, and streamline your conversion funnel to seamlessly turn passive scrollers into active leads.",
-      "es": "Ideal para negocios que necesitan un reinicio profesional: nuestro paquete **Social Storefront** transforma tus plataformas de mayores ingresos en escaparates digitales de alta conversión. Renovamos tus campos de búsqueda con palabras clave de alta intención, generamos credibilidad inmediata con contenido fijado de forma estratégica y optimizamos tu embudo de conversión para convertir a quienes solo navegan en prospectos activos."
+      "en": "If your social profiles are overdue for a refresh, our Social Storefront package turns your main platforms into pages that actually bring in business. We clean up your bios with the words customers are already searching for, pin your best posts so new visitors trust you right away, and make it dead simple for people to contact or buy from you.",
+      "es": "Si tus perfiles sociales necesitan una buena renovación, este paquete convierte tus plataformas principales en páginas que realmente atraen clientes. Actualizamos tu biografía con las palabras que la gente ya está buscando, fijamos tus mejores publicaciones para generar confianza al instante y hacemos que contactarte o comprarte sea súper fácil."
     },
     "card5.title": {
       "en": "Channel",
@@ -148,7 +148,7 @@
     },
     "x-gd3ka96y.title": {
       "en": "Brand Design",
-      "es": "Diseño de Marca"
+      "es": "Diseño de marca"
     },
     "x-gd3ka96y.text": {
       "en": "Your brand is more than a logo - it’s the visual standard that earns customer trust before you say a word. We craft cohesive brand identities, including custom logos, color palettes, typography, and clear brand guidelines, so your business looks polished and recognizable across print, social media, and your website.",
